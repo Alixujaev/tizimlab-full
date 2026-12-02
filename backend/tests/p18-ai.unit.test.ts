@@ -202,7 +202,23 @@ describe('model javobi sxemasi (qat’iy) va prompt-injection', () => {
     expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/Date of Analysis/);
     expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/report, issue, release, approval or sampling date/);
     expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/Latin or Cyrillic/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/Chinese\/Japanese\/Korean characters/);
     expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/logo/);
+  });
+  it('hujjat prompti: tarjima/transliteratsiya taqiqi va asosiy til', () => {
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/name and manufacturer: return them in the SAME script/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/Never translate or\s+transliterate/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/"Диметилсульфоксид", NOT "Dimethylsulfoxide"/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/main language \(Cyrillic for a Russian document\)/);
+  });
+  it('umumiy qoida: kesilgan/yopilgan bo‘lakni o‘z bilimi bilan to‘ldirmaslik (misollar bilan)', () => {
+    for (const p of [DOCUMENT_SYSTEM_PROMPT, ND_SYSTEM_PROMPT]) {
+      expect(p).toMatch(/Never complete a fragment from your own knowledge/);
+      expect(p).toMatch(/"CHLOR"/);
+      expect(p).toMatch(/"CHEXIDINE CR"/);
+      expect(p).toMatch(/NOT a value: return null with\s+confidence "low"/);
+      expect(p).toMatch(/series number whose digits\/letters are cut off/);
+    }
     expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/main part of the label is covered/);
   });
 });

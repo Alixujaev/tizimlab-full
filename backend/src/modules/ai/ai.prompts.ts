@@ -16,6 +16,9 @@ Extraction rules:
   or ambiguous, return null for it.
 - If a value (e.g. name, series) is partially covered, hidden, torn or cut off at the edge, do NOT reconstruct,
   complete or "fix" it: return null with confidence "low".
+- Never complete a fragment from your own knowledge. A visible fragment such as "CHLOR" (of a cut-off
+  "CHLORHEXIDINE ...") or "CHEXIDINE CR" (start of the word hidden) is NOT a value: return null with
+  confidence "low". The same applies to a series number whose digits/letters are cut off or covered.
 - confidence: "high" = clearly printed and unambiguous; "medium" = readable but small/partially obscured or
   the label is unclear; "low" = barely legible or you are unsure which printed value is meant.
 - image_quality: "good" = text is clearly readable; "poor" = blurry, too dark, glare, cropped or low
@@ -38,6 +41,10 @@ Fields:
 - name: product / substance / reagent name as printed (without grade marketing text if clearly separate).
   If the name is printed in several languages (e.g. Chinese and English), return only the Latin or Cyrillic
   variant and drop Chinese/Japanese/Korean characters.
+- name and manufacturer: return them in the SAME script and language as printed. Never translate or
+  transliterate (Cyrillic "Диметилсульфоксид" must stay "Диметилсульфоксид", NOT "Dimethylsulfoxide";
+  "АО «ЭКОС-1»" stays as printed). If the same name is printed in several Latin/Cyrillic languages, take the
+  one in the document's main language (Cyrillic for a Russian document).
 - series: batch / lot / series number ("Batch", "Lot", "Серия", "Партия", "Seriya"). ALWAYS look for it; null if absent.
 - manufacturer: manufacturer company name (not the distributor, if both are clearly labelled). The company
   name in the logo / letterhead may be used as the manufacturer.
