@@ -94,11 +94,14 @@ export function parseGeminiResponse(raw: unknown, fallbackModel: string) {
 export function createGeminiTransport(opts: HttpAdapterOptions): ProviderTransport {
   const url = `${opts.baseUrl ?? DEFAULT_BASE}/v1beta/interactions`;
   const headers = { 'x-goog-api-key': opts.apiKey, 'api-revision': GEMINI_API_REVISION };
-  const common = (system: string, maxTokens?: number) => ({
+  const common = (system: string, maxTokens?: number, temperature?: number) => ({
     model: opts.model,
     store: false,
     system_instruction: system,
-    generation_config: { max_output_tokens: maxTokens ?? AI_MAX_OUTPUT_TOKENS },
+    generation_config: {
+      max_output_tokens: maxTokens ?? AI_MAX_OUTPUT_TOKENS,
+      ...(temperature === undefined ? {} : { temperature }),
+    },
   });
 
   return {
@@ -106,7 +109,7 @@ export function createGeminiTransport(opts: HttpAdapterOptions): ProviderTranspo
     model: opts.model,
     async extract(req) {
       const raw = await postJson(opts, url, headers, {
-        ...common(req.system, req.maxTokens),
+        ...common(req.system, req.maxTokens, req.temperature),
         input: blocksOf(req.files, req.parts, req.instruction),
         response_format: { type: 'text', mime_type: 'application/json', schema: req.jsonSchema },
       });

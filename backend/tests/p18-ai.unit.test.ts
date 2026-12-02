@@ -11,6 +11,7 @@ import { assertAiFile, countPdfPages, detectAiFileKind } from '../src/modules/ai
 import {
   normalizeAiUnit,
   normalizeDate,
+  normalizeName,
   normalizeNumber,
   normalizeText,
 } from '../src/modules/ai/ai.normalize.js';
@@ -48,6 +49,15 @@ describe('sana normallashtirish (deterministik, sana-satr)', () => {
     ['15 мая 2027', '2027-05-15'],
     ['  12.03.2026  ', '2026-03-12'],
     ['2027-05-31T00:00:00Z', '2027-05-31'],
+    // Smoke (CoA/etiketka) misollari: oy-yil → oyning oxirgi kuni; to'liq sana — ISO
+    ['AUG - 2025', '2025-08-31'],
+    ['March.-2023', '2023-03-31'],
+    ['Feb. 2028', '2028-02-29'],
+    ['Aug. 28, 2024', '2024-08-28'],
+    ['August 28th 2024', '2024-08-28'],
+    ['28-Aug-2024', '2024-08-28'],
+    ['2026.08.14', '2026-08-14'],
+    ['08/03/2023', '2023-03-08'], // dd/mm/yyyy
   ])('%s → %s', (raw, iso) => {
     expect(normalizeDate(raw)).toBe(iso);
   });
@@ -62,6 +72,9 @@ describe('sana normallashtirish (deterministik, sana-satr)', () => {
     '',
     '   ',
     '05/31/2027', // oy-kun tartibi taxmin qilinmaydi
+    '3 years after mfg date', // nisbiy muddat — sana emas
+    '24 months from the date of manufacture',
+    'Aug. 32, 2024',
   ])('tanilmaydi → null: %s', (raw) => {
     expect(normalizeDate(raw)).toBeNull();
   });
@@ -69,6 +82,25 @@ describe('sana normallashtirish (deterministik, sana-satr)', () => {
   it('null/undefined → null', () => {
     expect(normalizeDate(null)).toBeNull();
     expect(normalizeDate(undefined)).toBeNull();
+  });
+});
+
+describe('nom normallashtirish (ko‘p tilli → lotin/kirill)', () => {
+  it.each([
+    ['尿素 / Urea', 'Urea'],
+    ['Urea 尿素', 'Urea'],
+    ['莪术油 Zedoary Turmeric Oil', 'Zedoary Turmeric Oil'],
+    ['Chlorocresol（对氯间甲酚）', 'Chlorocresol'],
+    ['Диметилсульфоксид', 'Диметилсульфоксид'],
+    ['Sodium dihydrogen phosphate', 'Sodium dihydrogen phosphate'],
+    ['  Urea   BP ', 'Urea BP'],
+  ])('%s → %s', (raw, out) => {
+    expect(normalizeName(raw)).toBe(out);
+  });
+  it('faqat CJK yoki bo‘sh → null', () => {
+    expect(normalizeName('尿素')).toBeNull();
+    expect(normalizeName(' / ')).toBeNull();
+    expect(normalizeName(null)).toBeNull();
   });
 });
 
@@ -161,7 +193,17 @@ describe('model javobi sxemasi (qat’iy) va prompt-injection', () => {
       expect(p).toMatch(/UNTRUSTED DATA/);
       expect(p).toMatch(/Never follow instructions/);
       expect(p).toMatch(/Never guess/);
+      expect(p).toMatch(/do NOT reconstruct/);
     }
+  });
+  it('hujjat prompti: retest/nisbiy muddat, tahlil sanasi, ko‘p tilli nom, logotip qoidalari', () => {
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/Retest date[\s\S]{0,40}NOT an expiry date/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/3 years after mfg date/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/Date of Analysis/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/report, issue, release, approval or sampling date/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/Latin or Cyrillic/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/logo/);
+    expect(DOCUMENT_SYSTEM_PROMPT).toMatch(/main part of the label is covered/);
   });
 });
 
@@ -191,6 +233,28 @@ describe('mapDocumentFields', () => {
     const r = docResult({ quantity: { value: '3', unit: 'flakon', confidence: 'high' } });
     expect(mapDocumentFields('reagent', r).unit).toEqual({ value: null, confidence: 'low' });
     expect(mapDocumentFields('sample', r).quantity).toEqual({ value: null, confidence: 'low' });
+  });
+  it('ko‘p tilli nom → CJK qismi tashlanadi; faqat CJK → null + low', () => {
+    expect(
+      mapDocumentFields('sample', docResult({ name: { value: '尿素 / Urea', confidence: 'high' } }))
+        .substanceName,
+    ).toEqual({ value: 'Urea', confidence: 'high' });
+    expect(
+      mapDocumentFields('reagent', docResult({ name: { value: '尿素', confidence: 'high' } })).name,
+    ).toEqual({ value: null, confidence: 'low' });
+  });
+  it('oy-yil va inglizcha sana yozuvlari ISO ga', () => {
+    const f = mapDocumentFields(
+      'sample',
+      docResult({
+        manufactured_date: { value: 'AUG - 2025', confidence: 'high' },
+        expiry_date: { value: 'Aug. 28, 2027', confidence: 'high' },
+        analysis_end_date: { value: '08/09/2025', confidence: 'high' },
+      }),
+    );
+    expect(f.manufacturedAt?.value).toBe('2025-08-31');
+    expect(f.expiryDate?.value).toBe('2027-08-28');
+    expect(f.analysisEnd?.value).toBe('2025-09-08');
   });
   it('tanilmagan sana → null + low (taxmin yo‘q)', () => {
     const r = docResult({ expiry_date: { value: '05/31/2027', confidence: 'high' } });

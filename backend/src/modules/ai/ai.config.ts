@@ -19,7 +19,12 @@ export type AiEnv = Pick<
   Env,
   'AI_ENABLED' | 'ANTHROPIC_API_KEY' | 'AI_MODEL' | 'AI_MAX_FILE_MB' | 'AI_DAILY_LIMIT_PER_COMPANY'
 > &
-  Partial<Pick<Env, 'AI_MOCK' | 'NODE_ENV' | 'AI_PROVIDER' | 'OPENAI_API_KEY' | 'GEMINI_API_KEY'>>;
+  Partial<
+    Pick<
+      Env,
+      'AI_MOCK' | 'NODE_ENV' | 'AI_PROVIDER' | 'OPENAI_API_KEY' | 'GEMINI_API_KEY' | 'AI_TIMEOUT_MS'
+    >
+  >;
 
 /** D-201: provayder standart modeli (vision + PDF, eng arzon joriy). Anthropic uchun standart yo'q — AI_MODEL shart. */
 export const DEFAULT_MODELS: Record<'openai' | 'gemini' | 'anthropic', string | undefined> = {
@@ -41,24 +46,26 @@ export function isAiProviderName(v: unknown): v is AiProviderName {
 /** Nom + kalit + model bo'yicha haqiqiy provayder (smoke-tool ham shuni ishlatadi). */
 export function createProvider(
   name: 'openai' | 'gemini' | 'anthropic',
-  opts: { apiKey: string; model?: string },
+  opts: { apiKey: string; model?: string; timeoutMs?: number },
 ): LlmProvider {
   const model = opts.model ?? DEFAULT_MODELS[name];
   if (!model) throw new Error(`${name}: AI_MODEL berilmagan`);
+  const { timeoutMs } = opts;
   switch (name) {
     case 'openai':
       return createLlmProvider(
         createOpenAiTransport({
           apiKey: opts.apiKey,
           model,
+          timeoutMs,
           // Standart (reasoning) model uchun past effort — narx/kechikish; boshqa model — o'z standarti
           ...(model === OPENAI_DEFAULT_MODEL ? { reasoningEffort: 'low' as const } : {}),
         }),
       );
     case 'gemini':
-      return createLlmProvider(createGeminiTransport({ apiKey: opts.apiKey, model }));
+      return createLlmProvider(createGeminiTransport({ apiKey: opts.apiKey, model, timeoutMs }));
     case 'anthropic':
-      return createLlmProvider(createAnthropicTransport({ apiKey: opts.apiKey, model }));
+      return createLlmProvider(createAnthropicTransport({ apiKey: opts.apiKey, model, timeoutMs }));
   }
 }
 
@@ -83,7 +90,7 @@ export function aiClientFromEnv(env: AiEnv): LlmProvider | null {
     );
     return null;
   }
-  return createProvider(name, { apiKey, model });
+  return createProvider(name, { apiKey, model, timeoutMs: env.AI_TIMEOUT_MS });
 }
 
 export const AI_DEFAULT_MAX_FILE_MB = 10;

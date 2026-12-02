@@ -46,7 +46,8 @@ months(12, 'dec', 'december', 'дек', 'декабрь', 'декабря', 'dek
 /**
  * Qo'llab-quvvatlanadigan yozuvlar (kun-oy tartibi — O'zbekiston/MDH odati, oy-kun "taxmin qilinmaydi"):
  *   2027-05-31, 2027/05/31, 31.05.2027, 31/05/2027, 31-05-2027, 31.05.27,
- *   05/2027, 05.2027, 2027-05, 2027/05 (→ oyning oxirgi kuni), "May 2027", "31 May 2027", "май 2027".
+ *   05/2027, 05.2027, 2027-05, 2027/05, "May 2027", "AUG - 2025", "March.-2023" (→ oyning oxirgi kuni),
+ *   "31 May 2027", "Aug. 28, 2024", "май 2027".
  * Tanilmasa yoki kalendarda yo'q bo'lsa — `null`.
  */
 export function normalizeDate(raw: string | null | undefined): string | null {
@@ -75,13 +76,18 @@ export function normalizeDate(raw: string | null | undefined): string | null {
     const mo = Number(m[1]);
     return mo >= 1 && mo <= 12 ? isoIfValid(y, mo, lastDayOfMonth(y, mo)) : null;
   }
-  // "31 May 2027" / "31 мая 2027"
-  if ((m = s.match(/^(\d{1,2})[ .-]([a-zа-яё]+)\.?[ .-](\d{4})$/))) {
+  // "31 May 2027" / "31 мая 2027" / "28-Aug-2024"
+  if ((m = s.match(/^(\d{1,2})[ .-]+([a-zа-яё]+)\.?[ .-]+(\d{4})$/))) {
     const mo = MONTHS[m[2]!];
     return mo ? isoIfValid(Number(m[3]), mo, Number(m[1])) : null;
   }
-  // "May 2027" / "май 2027" / "may-2027" → oyning oxirgi kuni
-  if ((m = s.match(/^([a-zа-яё]+)\.?[ .-](\d{4})$/))) {
+  // "Aug. 28, 2024" / "August 28th 2024" (vergul yuqorida olib tashlangan)
+  if ((m = s.match(/^([a-zа-яё]+)\.?[ .-]+(\d{1,2})(?:st|nd|rd|th)?[ .-]+(\d{4})$/))) {
+    const mo = MONTHS[m[1]!];
+    return mo ? isoIfValid(Number(m[3]), mo, Number(m[2])) : null;
+  }
+  // "May 2027" / "май 2027" / "AUG - 2025" / "March.-2023" → oyning oxirgi kuni
+  if ((m = s.match(/^([a-zа-яё]+)\.?[ ./-]+(\d{4})$/))) {
     const mo = MONTHS[m[1]!];
     const y = Number(m[2]);
     return mo ? isoIfValid(y, mo, lastDayOfMonth(y, mo)) : null;
@@ -126,6 +132,24 @@ export function normalizeText(raw: string | null | undefined, max = 255): string
   const s = raw.replace(/\s+/g, ' ').trim();
   if (!s) return null;
   return s.length > max ? s.slice(0, max) : s;
+}
+
+/** Xitoy/yapon/koreys belgilari va CJK tinish belgilari (to'liq kenglikdagi qavs, vergul...). */
+const CJK =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303F\uFF08\uFF09\uFF0C\uFF1A\uFF1B]/gu;
+
+/**
+ * Ko'p tilli nom (masalan "尿素 / Urea") → faqat lotin/kirill qismi: CJK belgilari tashlanadi, qolgan
+ * ortiqcha ajratgichlar (/, |, bo'sh qavs) tozalanadi. Hech narsa qolmasa — `null`.
+ */
+export function normalizeName(raw: string | null | undefined, max = 255): string | null {
+  if (raw === null || raw === undefined) return null;
+  const s = raw
+    .replace(CJK, ' ')
+    .replace(/\(\s*\)|\[\s*\]/g, ' ')
+    .replace(/\s*([/|])\s*(?=[/|]|$)/g, '')
+    .replace(/^[\s/|,;:-]+|[\s/|,;:-]+$/g, '');
+  return normalizeText(s, max);
 }
 
 /** Normallashtirishdan o'tmagan qiymat — `null` + `low`; aks holda modelning ishonchi saqlanadi. */

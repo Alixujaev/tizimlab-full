@@ -73,6 +73,8 @@ export const envSchema = z
     ANTHROPIC_API_KEY: optionalString,
     AI_MODEL: optionalString,
     AI_MAX_FILE_MB: z.coerce.number().int().min(1).max(30).default(10),
+    // Provayder so'rovi timeouti — har urinish uchun alohida
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(600_000).default(60_000),
     AI_DAILY_LIMIT_PER_COMPANY: z.coerce.number().int().min(0).default(200),
     // P19 (D-190): embedding (RAG). Kalit/model yo'q — vektor qidiruv o'chiq, FTS fallback
     EMBEDDING_PROVIDER: z.enum(['voyage', 'mock', 'none']).default('voyage'),

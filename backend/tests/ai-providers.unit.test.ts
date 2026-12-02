@@ -10,7 +10,11 @@ import {
 import { aiClientFromEnv, createProvider } from '../src/modules/ai/ai.config.js';
 import { createGeminiTransport, GEMINI_DEFAULT_MODEL } from '../src/modules/ai/ai.gemini.js';
 import { createOpenAiTransport, OPENAI_DEFAULT_MODEL } from '../src/modules/ai/ai.openai.js';
-import { createLlmProvider, type FetchLike } from '../src/modules/ai/ai.provider.js';
+import {
+  AI_RETRY_BACKOFF_MS,
+  createLlmProvider,
+  type FetchLike,
+} from '../src/modules/ai/ai.provider.js';
 import { DOCUMENT_JSON_SCHEMA, documentResultSchema } from '../src/modules/ai/ai.schemas.js';
 import { callModel, mapDocumentFields } from '../src/modules/ai/ai.service.js';
 import { docResult } from './helpers/ai.js';
@@ -172,6 +176,15 @@ describe('OpenAI adapteri (Responses API)', () => {
 });
 
 describe('Gemini adapteri (Interactions API)', () => {
+  it('temperature: berilmasa 0, berilsa o‘sha qiymat (generation_config)', async () => {
+    const m = mockFetch(geminiOk(docResult()), geminiOk(docResult()));
+    const p = ADAPTERS.gemini.make(m.fn);
+    await p.extractStructured(extractReq());
+    expect(m.bodyOf(0).generation_config.temperature).toBe(0);
+    await p.extractStructured({ ...extractReq(), temperature: 0.4 });
+    expect(m.bodyOf(1).generation_config.temperature).toBe(0.4);
+  });
+
   it('so‘rov: URL, x-goog-api-key, store:false, system_instruction, image/document bloklari, response_format', async () => {
     const m = mockFetch(geminiOk(docResult()));
     const res = await ADAPTERS.gemini.make(m.fn).extractStructured(extractReq([png, pdf]));
@@ -305,16 +318,17 @@ describe.each(Object.entries(ADAPTERS))('%s — umumiy xatti-harakat', (_name, a
     expect(bad.fn).toHaveBeenCalledTimes(1);
   });
 
-  it('429 va 5xx — qayta urinadi (maks 2, Retry-After hisobga olinadi), keyin muvaffaqiyat', async () => {
+  it('429 va 5xx — qayta urinadi (maks 2, backoff 1s/3s + jitter), keyin muvaffaqiyat', async () => {
     sleep.mockClear();
-    const m = mockFetch(
-      { status: 429, body: {}, headers: { 'retry-after': '2' } },
-      { status: 503, body: {} },
-      a.ok(docResult()),
-    );
+    const m = mockFetch({ status: 429, body: {} }, { status: 503, body: {} }, a.ok(docResult()));
     await expect(a.make(m.fn).extractStructured(extractReq())).resolves.toBeTruthy();
     expect(m.fn).toHaveBeenCalledTimes(3);
-    expect(sleep).toHaveBeenNthCalledWith(1, 2000);
+    expect(sleep).toHaveBeenCalledTimes(2);
+    const [d1, d2] = sleep.mock.calls.map((c) => (c as unknown as [number])[0]);
+    expect(d1).toBeGreaterThanOrEqual(AI_RETRY_BACKOFF_MS[0]);
+    expect(d1).toBeLessThan(AI_RETRY_BACKOFF_MS[0] + 500);
+    expect(d2).toBeGreaterThanOrEqual(AI_RETRY_BACKOFF_MS[1]);
+    expect(d2).toBeLessThan(AI_RETRY_BACKOFF_MS[1] + 500);
   });
 
   it('urinishlar tugasa → AI_UPSTREAM_ERROR', async () => {
@@ -329,20 +343,80 @@ describe.each(Object.entries(ADAPTERS))('%s — umumiy xatti-harakat', (_name, a
     expect(m.fn).toHaveBeenCalledTimes(3);
   });
 
-  it('timeout → AI_TIMEOUT (qayta urinilmaydi); ulanish xatosi → AI_UPSTREAM_ERROR', async () => {
+  it('timeout → AI_TIMEOUT (faqat 1 marta qayta, jami 2); ulanish xatosi → AI_UPSTREAM_ERROR (jami 3)', async () => {
     const timeout = vi.fn<FetchLike>(async () => {
       throw new DOMException('timeout', 'TimeoutError');
     });
     await expect(a.make(timeout).extractStructured(extractReq())).rejects.toMatchObject({
       code: 'AI_TIMEOUT',
     });
-    expect(timeout).toHaveBeenCalledTimes(1);
+    expect(timeout).toHaveBeenCalledTimes(2);
     const net = vi.fn<FetchLike>(async () => {
       throw new TypeError('fetch failed');
     });
     await expect(a.make(net).extractStructured(extractReq())).rejects.toMatchObject({
       code: 'AI_UPSTREAM_ERROR',
     });
+    expect(net).toHaveBeenCalledTimes(3);
+  });
+
+  it('tarmoq xatosidan so‘ng qayta urinish muvaffaqiyatli', async () => {
+    const reply = a.ok(docResult());
+    let n = 0;
+    const flaky = vi.fn<FetchLike>(async () => {
+      if (n++ === 0) throw new TypeError('fetch failed');
+      return new Response(JSON.stringify(reply.body), { status: 200 });
+    });
+    await expect(a.make(flaky).extractStructured(extractReq())).resolves.toBeTruthy();
+    expect(flaky).toHaveBeenCalledTimes(2);
+  });
+
+  it('Zod/JSON xatosi va 404/422 — qayta urinilmaydi', async () => {
+    const bad = mockFetch(a.ok({ nope: true }));
+    await expect(a.make(bad.fn).extractStructured(extractReq())).rejects.toMatchObject({
+      code: 'AI_SCHEMA_MISMATCH',
+    });
+    expect(bad.fn).toHaveBeenCalledTimes(1);
+    for (const status of [404, 422]) {
+      const m = mockFetch({ status, body: {} });
+      await expect(a.make(m.fn).extractStructured(extractReq())).rejects.toMatchObject({
+        code: 'AI_BAD_REQUEST',
+      });
+      expect(m.fn).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('timeoutMs har urinishga alohida qo‘llanadi (AbortSignal), oxiri AI_TIMEOUT', async () => {
+    const hang = vi.fn<FetchLike>(
+      (_u, init) =>
+        new Promise<Response>((_r, reject) => {
+          init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+        }),
+    );
+    const make = _name === 'openai' ? createOpenAiTransport : createGeminiTransport;
+    const p = createLlmProvider(
+      make({ apiKey: 'k', model: 'm', fetch: hang, sleep, timeoutMs: 20 }),
+    );
+    const started = Date.now();
+    await expect(p.extractStructured(extractReq())).rejects.toMatchObject({ code: 'AI_TIMEOUT' });
+    expect(hang).toHaveBeenCalledTimes(2);
+    // Har urinish o'z signali bilan (bitta umumiy signal emas)
+    const signals = new Set(hang.mock.calls.map((c) => c[1].signal));
+    expect(signals.size).toBe(2);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(35);
+  });
+
+  it('timeout cheklovi 5xx urinishlarini kamaytirmaydi: 503 → timeout → muvaffaqiyat', async () => {
+    const reply = a.ok(docResult());
+    let n = 0;
+    const seq = vi.fn<FetchLike>(async () => {
+      n++;
+      if (n === 1) return new Response('{}', { status: 503 });
+      if (n === 2) throw new DOMException('timeout', 'TimeoutError');
+      return new Response(JSON.stringify(reply.body), { status: 200 });
+    });
+    await expect(a.make(seq).extractStructured(extractReq())).resolves.toBeTruthy();
+    expect(seq).toHaveBeenCalledTimes(3);
   });
 
   it('chat: matn + tokenlar; kontekst va tarix yuboriladi', async () => {

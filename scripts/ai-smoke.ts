@@ -6,9 +6,15 @@
  *   Qo'shimcha: --out <fayl.md> (standart: ai-smoke-report.md), --price-in/--price-out (USD / 1M token)
  *
  * Papkadagi har rasm/PDF (jpg, png, webp, pdf) yuboriladi; `expected.json` bo'lsa maydon bo'yicha aniqlik:
- *   sample/reagent: { "label.jpg": { "name": "Ibuprofen", "series": "B-1", "expiry_date": "2028-04-30" } }
+ *   sample:  { "label.jpg": { "substanceName": "Ibuprofen", "serialNumber": "B-1", "expiryDate": "2028-04-30" } }
+ *   reagent: { "coa.pdf": { "name": "Acetonitrile", "lotNumber": "L-7", "quantity": "2.5", "unit": "l" } }
+ *   nd:      { "nd.pdf": { "requirements_count": "3", "equipment": "HPLC", "reagents": "Acetonitrile; Water" } }
  *     (qiymat — servis normallashtirgan forma qiymati; null — "topilmasligi kerak")
- *   nd:             { "nd.pdf": { "requirements_count": "3", "equipment": "HPLC", "reagents": "Acetonitrile; Water" } }
+ *
+ *   npm run ai:smoke -- --init-expected --dir <papka> --kind sample|reagent|nd
+ *     API chaqirmaydi, kalit kerak emas: papkadagi har fayl uchun null qiymatli shablon (`expected.json`,
+ *     mavjud bo'lsa `expected.template.json`) va normalizatsiya qoidalari (`expected.README.md`) yoziladi.
+ *     Faqat fayl NOMLARI ishlatiladi — hujjat mazmuni o'qilmaydi.
  * Kalitlar `backend/.env` yoki muhitdan (OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY) — hech qayerga
  * yozilmaydi. Konsolga FAQAT o'lchovlar chiqadi (hujjat mazmuni emas); maydon qiymatlari faqat lokal hisobot
  * faylida (`ai-smoke-report.md`, .gitignore da).
@@ -62,13 +68,138 @@ function usage(msg?: string): never {
   if (msg) console.error(msg);
   console.log(
     'Qo‘llanishi: npm run ai:smoke -- --dir <papka> --kind sample|reagent|nd ' +
-      '[--provider openai|gemini|anthropic] [--model <id>] [--compare openai,gemini] [--out <md>]',
+      '[--provider openai|gemini|anthropic] [--model <id>] [--compare openai,gemini] [--out <md>]\n' +
+      '            npm run ai:smoke -- --init-expected --dir <papka> --kind sample|reagent|nd',
   );
   process.exit(2);
 }
 
 const norm = (v: unknown) =>
   v === null || v === undefined ? null : String(v).trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** `expected.json` kalitlari — `docFields`/`ndFields` chiqaradigan aniq maydon nomlari (`.confidence` siz). */
+const EXPECTED_KEYS: Record<Kind, string[]> = {
+  sample: [
+    'image_quality',
+    'substanceName',
+    'serialNumber',
+    'manufacturer',
+    'manufacturedAt',
+    'expiryDate',
+    'quantity',
+    'arrivalDate',
+    'analysisEnd',
+  ],
+  reagent: [
+    'image_quality',
+    'name',
+    'lotNumber',
+    'manufacturer',
+    'manufacturedAt',
+    'expiresAt',
+    'quantity',
+    'unit',
+    'arrivalDate',
+  ],
+  nd: ['image_quality', 'requirements_count', 'equipment', 'reagents'],
+};
+
+const COMMON_RULES = [
+  '- Solishtirish: ikkala tomon `trim` qilinadi, ichki probellar bittaga siqiladi, kichik harfga o‘tkaziladi,',
+  '  keyin satr sifatida aynan teng bo‘lishi kerak. Qiymat — satr (`"3"`, `"2.5"`) yoki `null`.',
+  '- `image_quality`: `"good"` | `"poor"` | `"unreadable"`. `good` bo‘lmasa servis BARCHA maydonlarni `null`',
+  '  qiladi — bunday faylda qolgan kalitlarni `null` qoldiring.',
+  '- `null` = "hujjatda bu maydon yo‘q yoki o‘qib bo‘lmaydi, model ham topmasligi kerak". `null` ham',
+  '  tekshiriladi: tekshirmoqchi bo‘lmagan maydon kalitini butunlay o‘chiring (aniqlik faqat mavjud kalitlar',
+  '  bo‘yicha hisoblanadi). Butun faylni tekshirmaslik uchun uning kalitini o‘chiring.',
+  '- Ishonch (`*.confidence`) aniqlikda tekshirilmaydi, shablonga kiritilmagan.',
+];
+
+const DATE_RULES = [
+  '- Sana: faqat `YYYY-MM-DD`. Hujjatdagi yozuv shunday o‘giriladi (kun-oy tartibi; oy-kun taxmin qilinmaydi):',
+  '  - `31.05.2027`, `31/05/2027`, `31-05-2027`, `2027/05/31` → `2027-05-31`; `31.05.27` → `2027-05-31`',
+  '    (2 xonali yil: 00–69 → 20xx, 70–99 → 19xx).',
+  '  - Faqat oy/yil: `05/2027`, `05.2027`, `05/27`, `2027-05`, `May 2027`, `май 2027` → oyning OXIRGI kuni:',
+  '    `2027-05-31` (`02/2028` → `2028-02-29`).',
+  '  - `31 May 2027`, `31 мая 2027` → `2027-05-31`.',
+  '  - Kalendarda yo‘q sana (`31.02.2027`) yoki tanilmagan yozuv → `null`.',
+  '  - Muddat ishlab chiqarilgandan oldin bo‘lsa ham qiymat saqlanadi (faqat ishonch `low` bo‘ladi).',
+];
+
+const UNIT_RULE =
+  '`ml`, `l`, `mkl`, `g`, `kg`, `mg`, `dona` (`мл` → `ml`, `мкл` → `mkl`, `шт` → `dona`)';
+
+const KIND_RULES: Record<Kind, string[]> = {
+  sample: [
+    '- `substanceName`, `manufacturer` — hujjatdagidek, tarjimasiz, ortiqcha probellarsiz.',
+    '- `serialNumber` — seriya raqami o‘zgartirmasdan (`B-1234`), `Серия`/`Lot` so‘zisiz.',
+    '- `manufacturedAt`, `expiryDate`, `arrivalDate`, `analysisEnd` — sana qoidasi bo‘yicha.',
+    ...DATE_RULES,
+    '- `quantity` — bitta satr `"<son> <birlik>"`: son nuqtali o‘nlik, minglik ajratuvchisiz, ortiqcha nolsiz',
+    `  (\`"1 000,50 кг"\` → \`"1000.5 kg"\`). Birlik kanonik: ${UNIT_RULE}.`,
+    '  Birliksiz son → faqat son (`"25"`). Noma‘lum birlik (`IU`, `упак` ...) yoki son emas → `null`.',
+  ],
+  reagent: [
+    '- `name`, `manufacturer` — hujjatdagidek, tarjimasiz, ortiqcha probellarsiz.',
+    '- `lotNumber` — lot/seriya raqami o‘zgartirmasdan, `Lot`/`Batch` so‘zisiz.',
+    '- `manufacturedAt`, `expiresAt`, `arrivalDate` — sana qoidasi bo‘yicha.',
+    ...DATE_RULES,
+    '- `quantity` — faqat son, satr ko‘rinishida: nuqtali o‘nlik, minglik ajratuvchisiz, ortiqcha nolsiz',
+    '  (`"2,50"` → `"2.5"`, `"1,000"` → `"1000"`). Manfiy yoki son emas → `null`.',
+    `- \`unit\` — kanonik birlik: ${UNIT_RULE}.`,
+    '  Birlik yozilmagan yoki noma‘lum (`IU`, `упак` ...) → `null` (son `quantity` da qoladi).',
+  ],
+  nd: [
+    '- `requirements_count` — hujjatdagi barcha talablar (uskuna + reaktiv) soni, satr: `"0"`, `"3"`.',
+    '- `equipment` — `kind=equipment` talablarning uskuna kategoriyalari: alifbo bo‘yicha tartiblanib, `"; "`',
+    '  bilan birlashtiriladi (`"HPLC; pH-metr"`); takrorlar ham qoladi. Uskuna yo‘q → `null`.',
+    '- `reagents` — `kind=reagent` talablarning reaktiv nomlari, xuddi shu tartib va ajratuvchi',
+    '  (`"Acetonitrile; Water"`). Reaktiv yo‘q → `null`.',
+    '- Nomlar hujjatdagidek, tarjimasiz; katta-kichik harf ahamiyatsiz.',
+  ],
+};
+
+function expectedReadme(kind: Kind): string {
+  return [
+    `# expected.json — \`${kind}\` uchun to‘ldirish qoidalari`,
+    '',
+    'Kalit — fayl nomi, ichida maydonlar. Qiymat — servis normallashtirgan forma qiymati (hujjatdagi xom',
+    'yozuv emas). Fayl lokal: commit qilinmaydi va ulashilmaydi.',
+    '',
+    '## Umumiy',
+    '',
+    ...COMMON_RULES,
+    '',
+    '## Maydonlar',
+    '',
+    ...KIND_RULES[kind],
+    '',
+  ].join('\n');
+}
+
+/**
+ * `--init-expected`: API chaqirmaydi, fayllar o'qilmaydi (faqat nomlari). Mavjud fayl ustidan yozilmaydi:
+ * `expected.json` bor bo'lsa — `expected.template.json`, README uchun ham shunday.
+ */
+function initExpected(root: string, kind: Kind): void {
+  const files = readdirSync(root)
+    .filter((f) => FILE_EXT.has(extname(f).toLowerCase()))
+    .sort();
+  if (!files.length) usage(`Papkada rasm/PDF yo'q: ${root}`);
+  const pick = (name: string, alt: string) => {
+    const p = existsSync(join(root, name)) ? join(root, alt) : join(root, name);
+    if (existsSync(p)) usage(`Fayl allaqachon bor, ustidan yozilmaydi: ${p}`);
+    return p;
+  };
+  const jsonPath = pick('expected.json', 'expected.template.json');
+  const readmePath = pick('expected.README.md', 'expected.README.template.md');
+  const empty = Object.fromEntries(EXPECTED_KEYS[kind].map((k) => [k, null]));
+  const template = Object.fromEntries(files.map((f) => [f, { ...empty }]));
+  writeFileSync(jsonPath, `${JSON.stringify(template, null, 2)}\n`, 'utf8');
+  writeFileSync(readmePath, expectedReadme(kind), 'utf8');
+  console.log(`Shablon (${files.length} fayl, ${EXPECTED_KEYS[kind].length} maydon): ${jsonPath}`);
+  console.log(`Qoidalar: ${readmePath}`);
+}
 
 interface FileRun {
   file: string;
@@ -131,6 +262,10 @@ async function main(): Promise<void> {
   const dir = arg('dir');
   const kind = (arg('kind') ?? 'sample') as Kind;
   if (!dir || !['sample', 'reagent', 'nd'].includes(kind)) usage();
+  if (process.argv.includes('--init-expected')) {
+    initExpected(resolve(process.cwd(), dir), kind);
+    return;
+  }
   const compare = arg('compare');
   const providers = (
     compare ? compare.split(',') : [arg('provider') ?? process.env.AI_PROVIDER ?? 'openai']

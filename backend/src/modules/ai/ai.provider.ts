@@ -1,4 +1,5 @@
 import type { ZodType } from 'zod';
+import { logger } from '../../utils/logger.js';
 import {
   AI_DEFAULT_TIMEOUT_MS,
   AiUpstreamError,
@@ -36,6 +37,8 @@ export interface ExtractStructuredRequest<T> {
   /** Yakuniy hakam — har provayder javobi shundan o'tadi. */
   zodSchema: ZodType<T>;
   maxTokens?: number;
+  /** Berilmasa 0 (deterministik ekstraksiya); qo'llamaydigan transport e'tiborsiz qoldiradi. */
+  temperature?: number;
 }
 
 export interface LlmProvider {
@@ -65,6 +68,7 @@ export function createLlmProvider(transport: ProviderTransport): LlmProvider {
         parts: req.parts,
         jsonSchema: req.jsonSchema,
         maxTokens: req.maxTokens,
+        temperature: req.temperature ?? 0,
       });
       const usage: LlmUsage = {
         model: res.model,
@@ -95,12 +99,15 @@ export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 export interface HttpAdapterOptions {
   apiKey: string;
   model: string;
+  /** Har urinish uchun alohida (AI_TIMEOUT_MS). */
   timeoutMs?: number;
-  /** Qo'shimcha urinishlar soni (faqat 429/5xx, kvota tugagani emas). 0..2 */
+  /** Qo'shimcha urinishlar soni (429/5xx/tarmoq/timeout; kvota tugagani emas). 0..2 */
   maxRetries?: number;
   /** Testlar uchun mock HTTP. */
   fetch?: FetchLike;
   sleep?: (ms: number) => Promise<void>;
+  /** Jitter uchun [0,1) — testlarda deterministik. */
+  random?: () => number;
   baseUrl?: string;
 }
 
@@ -142,14 +149,25 @@ export function mapHttpError(status: number, body: unknown): AiUpstreamError {
   return new AiUpstreamError('AI_BAD_REQUEST', status);
 }
 
-const isRetryable = (err: AiUpstreamError) =>
-  err.retryable !== false &&
-  typeof err.httpStatus === 'number' &&
-  (err.httpStatus === 429 || err.httpStatus === 408 || err.httpStatus >= 500);
+/** HTTP javobli xato: faqat 429/408/5xx; tarmoq xatosi va timeout (httpStatus yo'q) — qayta urinadi. */
+const isRetryable = (err: AiUpstreamError) => {
+  if (err.retryable === false) return false;
+  if (err.httpStatus === undefined)
+    return err.code === 'AI_TIMEOUT' || err.code === 'AI_UPSTREAM_ERROR';
+  return err.httpStatus === 429 || err.httpStatus === 408 || err.httpStatus >= 500;
+};
+
+/** Timeout'da qayta urinish ko'pi bilan 1 marta (jami 2 urinish) — sekin javob uzoq kutishga aylanmasin. */
+export const AI_TIMEOUT_MAX_RETRIES = 1;
+
+/** Qayta urinish oldidan kutish: 1s, 3s (+ 0..500ms jitter — parallel so'rovlar bir vaqtda urilmasin). */
+export const AI_RETRY_BACKOFF_MS = [1_000, 3_000] as const;
+export const AI_RETRY_JITTER_MS = 500;
 
 /**
- * POST JSON: timeout (AbortSignal), qayta urinish 429/408/5xx da (Retry-After ≤5s, aks holda 500ms·2^n),
- * timeout va ulanish xatosi qayta urinilmaydi (Anthropic adapteri bilan bir xil siyosat).
+ * POST JSON: har urinishga alohida timeout (AbortSignal); 429/408/5xx va tarmoq xatosida 2 martagacha,
+ * timeout da 1 marta qayta urinadi (backoff + jitter). Boshqa 4xx, yaroqsiz JSON va Zod xatosi qayta urinilmaydi.
+ * Xato kodi — oxirgi urinishniki (o'zgarmaydi); urinishlar soni logga yoziladi (mazmunsiz).
  */
 export async function postJson(
   opts: HttpAdapterOptions,
@@ -161,32 +179,49 @@ export async function postJson(
   const timeout = opts.timeoutMs ?? AI_DEFAULT_TIMEOUT_MS;
   const maxRetries = Math.max(0, Math.min(2, opts.maxRetries ?? 2));
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const random = opts.random ?? Math.random;
   const payload = JSON.stringify(body);
+  let timeoutRetries = 0;
+
   for (let attempt = 0; ; attempt++) {
-    let res: Response;
+    const attempts = attempt + 1;
+    let err: AiUpstreamError;
     try {
-      res = await doFetch(url, {
+      const res = await doFetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...headers },
         body: payload,
         signal: AbortSignal.timeout(timeout),
       });
-    } catch (err) {
-      const name = err instanceof Error ? err.name : '';
-      if (name === 'TimeoutError' || name === 'AbortError') throw new AiUpstreamError('AI_TIMEOUT');
-      throw new AiUpstreamError('AI_UPSTREAM_ERROR');
+      const json: unknown = await res.json().catch(() => null);
+      if (res.ok) {
+        if (attempts > 1)
+          logger.info('AI so‘rovi qayta urinishdan so‘ng bajarildi', {
+            model: opts.model,
+            attempts,
+          });
+        if (json === null) throw new AiUpstreamError('AI_INVALID_JSON');
+        return json;
+      }
+      err = mapHttpError(res.status, json);
+    } catch (e) {
+      if (e instanceof AiUpstreamError) throw e;
+      const name = e instanceof Error ? e.name : '';
+      err =
+        name === 'TimeoutError' || name === 'AbortError'
+          ? new AiUpstreamError('AI_TIMEOUT')
+          : new AiUpstreamError('AI_UPSTREAM_ERROR');
     }
-    const json: unknown = await res.json().catch(() => null);
-    if (res.ok) {
-      if (json === null) throw new AiUpstreamError('AI_INVALID_JSON');
-      return json;
-    }
-    const err = mapHttpError(res.status, json);
-    if (attempt < maxRetries && isRetryable(err)) {
-      const ra = Number(res.headers.get('retry-after'));
-      await sleep(Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 5_000) : 500 * 2 ** attempt);
+    const info = { model: opts.model, attempts, code: err.code, httpStatus: err.httpStatus };
+    const timeoutCapped = err.code === 'AI_TIMEOUT' && timeoutRetries >= AI_TIMEOUT_MAX_RETRIES;
+    if (attempt < maxRetries && isRetryable(err) && !timeoutCapped) {
+      if (err.code === 'AI_TIMEOUT') timeoutRetries++;
+      logger.warn('AI so‘rovi qayta urinilmoqda', info);
+      const delay = AI_RETRY_BACKOFF_MS[attempt] ?? AI_RETRY_BACKOFF_MS[1];
+      await sleep(delay + Math.floor(random() * AI_RETRY_JITTER_MS));
       continue;
     }
+    logger.warn('AI so‘rovi muvaffaqiyatsiz', info);
     throw err;
   }
 }
