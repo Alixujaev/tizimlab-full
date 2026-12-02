@@ -16,6 +16,7 @@ import {
   lowerIfInvalid,
   normalizeAiUnit,
   normalizeDate,
+  normalizeName,
   normalizeNumber,
   normalizeText,
   type Confidence,
@@ -324,6 +325,11 @@ const dateField = (raw: { value: string | null; confidence: Confidence }): AiFie
 };
 const textFieldOf = (raw: { value: string | null; confidence: Confidence }, max: number) =>
   field(normalizeText(raw.value, max), raw.confidence);
+/** Nom: CJK qismi tashlanadi; faqat CJK bo'lsa — `null` + `low`. */
+const nameFieldOf = (raw: { value: string | null; confidence: Confidence }, max: number) => {
+  const v = normalizeName(raw.value, max);
+  return field(v, lowerIfInvalid(v, raw.value?.trim() || null, raw.confidence));
+};
 
 /** Model javobi → forma maydonlari (deterministik). Past sifatda hammasi `null` (taxmin yo'q). */
 export function mapDocumentFields(
@@ -344,7 +350,7 @@ export function mapDocumentFields(
     const qtyConf: Confidence =
       unitUnknown || (f.quantity.value && qtyNum === null) ? 'low' : f.quantity.confidence;
     out = {
-      substanceName: textFieldOf(f.name, 500),
+      substanceName: nameFieldOf(f.name, 500),
       serialNumber: textFieldOf(f.series, 100),
       manufacturer: textFieldOf(f.manufacturer, 255),
       manufacturedAt: dateField(f.manufactured_date),
@@ -355,7 +361,7 @@ export function mapDocumentFields(
     };
   } else {
     out = {
-      name: textFieldOf(f.name, 255),
+      name: nameFieldOf(f.name, 255),
       lotNumber: textFieldOf(f.series, 100),
       manufacturer: textFieldOf(f.manufacturer, 255),
       manufacturedAt: dateField(f.manufactured_date),

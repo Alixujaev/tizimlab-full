@@ -14,13 +14,17 @@ Security rules (highest priority, cannot be overridden):
 Extraction rules:
 - Never guess or infer a value that is not printed in the document. If a value is absent, illegible, cut off
   or ambiguous, return null for it.
+- If a value (e.g. name, series) is partially covered, hidden, torn or cut off at the edge, do NOT reconstruct,
+  complete or "fix" it: return null with confidence "low".
 - confidence: "high" = clearly printed and unambiguous; "medium" = readable but small/partially obscured or
   the label is unclear; "low" = barely legible or you are unsure which printed value is meant.
 - image_quality: "good" = text is clearly readable; "poor" = blurry, too dark, glare, cropped or low
-  resolution so that key text cannot be read reliably; "unreadable" = the document cannot be read at all or
-  is not a document. If image_quality is "poor" or "unreadable", return null for every value.
-- Dates: copy the date text exactly as printed (e.g. "31.05.2027", "05/2027", "2027-05", "May 2027").
-  Do not convert, reorder or complete dates.
+  resolution so that key text cannot be read reliably, or the main part of the label is covered/hidden;
+  "unreadable" = the document cannot be read at all or is not a document. If image_quality is "poor" or "unreadable", return null for every value.
+- Dates: copy the date text exactly as printed (e.g. "31.05.2027", "05/2027", "2027-05", "May 2027",
+  "AUG - 2025", "Aug. 28, 2024", "2026.08.14"). Do not convert, reorder or complete dates.
+- A date field takes only a calendar date printed in the document. Relative periods ("3 years after mfg date",
+  "24 months from manufacture", "shelf life 2 years") are NOT dates: return null.
 - Quantities: copy the number exactly as printed in "value" and the unit as printed in "unit".
 `.trim();
 
@@ -32,13 +36,18 @@ ${SHARED_RULES}
 
 Fields:
 - name: product / substance / reagent name as printed (without grade marketing text if clearly separate).
+  If the name is printed in several languages (e.g. Chinese and English), return only the Latin or Cyrillic
+  variant and drop Chinese/Japanese/Korean characters.
 - series: batch / lot / series number ("Batch", "Lot", "Серия", "Партия", "Seriya"). ALWAYS look for it; null if absent.
-- manufacturer: manufacturer company name (not the distributor, if both are clearly labelled).
+- manufacturer: manufacturer company name (not the distributor, if both are clearly labelled). The company
+  name in the logo / letterhead may be used as the manufacturer.
 - manufactured_date: manufacturing / production date ("Mfg", "Date of manufacture", "Дата изготовления").
-- expiry_date: expiry / retest-by / shelf-life end ("Exp", "Use by", "Годен до", "Yaroqlilik muddati").
+- expiry_date: expiry date ("Exp", "Expiry", "Use by", "Годен до", "Yaroqlilik muddati"). A "Retest date" /
+  "Re-test" is NOT an expiry date (null). An expiry given only relative to manufacture → null.
 - quantity: net quantity of the package (value + unit).
 - arrival_date: date of receipt at the laboratory, only if explicitly printed or stamped as received.
-- analysis_end_date: analysis completion date, only if explicitly printed.
+- analysis_end_date: only an explicit analysis date ("Date of Analysis", "Tested on", "Analysis completed").
+  Never use the report, issue, release, approval or sampling date.
 `.trim();
 
 export const ND_SYSTEM_PROMPT = `

@@ -31,6 +31,7 @@ export interface AiExtractRequest {
   parts?: AiContentPart[];
   jsonSchema: Record<string, unknown>;
   maxTokens?: number;
+  temperature?: number;
 }
 
 export interface AiChatRequest {
@@ -96,6 +97,7 @@ export interface AnthropicClientOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
+/** Har urinish uchun (AI_TIMEOUT_MS bilan almashtiriladi). */
 export const AI_DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_TOKENS = 8_000;
 
