@@ -40,19 +40,47 @@ export function createAuthMiddleware(cfg: AuthConfig): AuthMiddleware {
   return { authenticate, sessionTimeout, requireAuth: [authenticate, sessionTimeout] };
 }
 
+/**
+ * Guard metama'lumoti (R-ROLE-79): route'dagi himoya middleware'i qaysi rollarga ruxsat berishini
+ * o'zi e'lon qiladi. Testlar ruxsat matritsasini shu yerdan o'qiydi — qo'lda ikkinchi nusxa yozilmaydi.
+ */
+export type GuardInfo =
+  | { kind: 'company' }
+  | { kind: 'role'; roles: readonly Role[] }
+  | { kind: 'permission'; key: string; catalog: RolePermissionCatalog };
+
+const GUARD = Symbol.for('tizimlab.guard');
+
+function withGuard<T extends RequestHandler>(handler: T, info: GuardInfo): T {
+  Object.defineProperty(handler, GUARD, { value: info });
+  return handler;
+}
+
+/** Handler guard bo'lsa — uning metama'lumoti, aks holda `undefined`. */
+export function guardInfoOf(handler: unknown): GuardInfo | undefined {
+  return (handler as Record<symbol, GuardInfo | undefined> | null)?.[GUARD];
+}
+
 /** Kompaniya kontekstisiz (super_admin) so'rovlarni bloklaydi (spec §2, R-ROLE-04). */
-export const requireCompany: RequestHandler = (req, _res, next) => {
-  if (!req.auth) throw new UnauthorizedError();
-  if (!req.auth.companyId) throw new CompanyRequiredError();
-  next();
-};
+export const requireCompany: RequestHandler = withGuard(
+  (req, _res, next) => {
+    if (!req.auth) throw new UnauthorizedError();
+    if (!req.auth.companyId) throw new CompanyRequiredError();
+    next();
+  },
+  { kind: 'company' },
+);
 
 export function requireRole(...roles: Role[]): RequestHandler {
-  return (req, _res, next) => {
-    if (!req.auth) throw new UnauthorizedError();
-    if (!roles.includes(req.auth.role)) throw new ForbiddenError(undefined, { requiredRoles: roles });
-    next();
-  };
+  return withGuard(
+    (req, _res, next) => {
+      if (!req.auth) throw new UnauthorizedError();
+      if (!roles.includes(req.auth.role))
+        throw new ForbiddenError(undefined, { requiredRoles: roles });
+      next();
+    },
+    { kind: 'role', roles },
+  );
 }
 
 /**
@@ -65,7 +93,7 @@ export function requirePermission(
   catalog: RolePermissionCatalog = ROLE_PERMISSIONS,
 ): RequestHandler {
   const key = `${resource}:${action}` as const;
-  return async (req, _res, next) => {
+  const handler: RequestHandler = async (req, _res, next) => {
     const auth = req.auth;
     if (!auth) throw new UnauthorizedError();
     if ((catalog[auth.role] as readonly string[] | undefined)?.includes(key)) return next();
@@ -73,4 +101,5 @@ export function requirePermission(
     if (!(await auth.grants).has(key)) throw new ForbiddenError(undefined, { resource, action });
     next();
   };
+  return withGuard(handler, { kind: 'permission', key, catalog });
 }

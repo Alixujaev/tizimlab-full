@@ -269,6 +269,23 @@ export async function getStudyBySampleId(
   return getStudyById(companyId, rows[0]!.id);
 }
 
+/**
+ * Checkpoint mas'uli shu kompaniyaning foydalanuvchisi bo'lishi shart (D-12): aks holda boshqa kompaniya
+ * foydalanuvchisi biriktirilib, uning ismi JOIN orqali ko'rinib qolardi. Boshqa kompaniyaniki — 404.
+ */
+async function assertAssignee(
+  tx: pg.PoolClient,
+  companyId: string,
+  userId: string | null | undefined,
+): Promise<void> {
+  if (!userId) return;
+  const { rows } = await tx.query(`SELECT 1 FROM users WHERE id = $1 AND company_id = $2`, [
+    userId,
+    companyId,
+  ]);
+  if (rows.length === 0) throw new NotFoundError('Mas’ul foydalanuvchi topilmadi');
+}
+
 export async function createStudy(
   companyId: string,
   userId: string,
@@ -340,6 +357,7 @@ export async function createStudy(
           );
         }
         seenTags.add(cp.intervalTag);
+        await assertAssignee(tx, companyId, cp.assignedTo);
 
         const { rows: cpRows } = await tx.query<StabilityCheckpointRow>(
           `INSERT INTO stability_checkpoints (company_id, study_id, interval_tag, due_date, status, assigned_to, notes)
@@ -418,6 +436,8 @@ export async function createCheckpoint(
         `Ushbu nomli checkpoint allaqachon mavjud: "${input.intervalTag}"`,
       );
     }
+
+    await assertAssignee(tx, companyId, input.assignedTo);
 
     // 3. Create checkpoint
     const { rows: cpRows } = await tx.query<StabilityCheckpointRow>(
@@ -539,6 +559,7 @@ export async function updateCheckpoint(
     const intervalTag = input.intervalTag ?? existing.interval_tag;
     const dueDate = input.dueDate ?? existing.due_date;
     const assignedTo = input.assignedTo !== undefined ? input.assignedTo : existing.assigned_to;
+    if (input.assignedTo !== undefined) await assertAssignee(tx, companyId, input.assignedTo);
     const notes = input.notes !== undefined ? input.notes : existing.notes;
     const status = input.status ?? existing.status;
 

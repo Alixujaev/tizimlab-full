@@ -425,6 +425,15 @@ export async function createTransaction(
     if (!rRows[0]) throw new NotFoundError('Reaktiv topilmadi');
     const reagent = rRows[0];
 
+    // D-12: bog'langan protokol shu kompaniyaniki bo'lishi shart (boshqasi — 404)
+    if (input.protocolId) {
+      const { rows: pRows } = await tx.query(
+        `SELECT 1 FROM protocols WHERE id = $1 AND company_id = $2`,
+        [input.protocolId, companyId],
+      );
+      if (!pRows[0]) throw new NotFoundError('Protokol topilmadi');
+    }
+
     // D-169: tasdiqlanmagan (pending/rejected) reaktiv sarfga ishlatilmaydi; kirim, tuzatish va utilizatsiya mumkin.
     if (input.type === 'out' && reagent.approval_status !== 'approved') {
       throw new AppError(
