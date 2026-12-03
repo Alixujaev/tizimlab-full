@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { AuthMiddleware } from '../../middleware/authenticate.js';
 import { requireCompany, requirePermission, requireRole } from '../../middleware/authenticate.js';
-import { validate } from '../../middleware/validate.js';
+import { requireUuidParams, validate } from '../../middleware/validate.js';
 import type { FileStorage } from '../files/files.storage.js';
 import { createRegistryController } from './registry.controller.js';
 import { registryListQuerySchema } from './registry.schemas.js';
@@ -19,6 +19,7 @@ export interface RegistryRouterDeps {
  */
 export function createRegistryRouter(deps: RegistryRouterDeps): Router {
   const router = Router();
+  requireUuidParams(router, 'id');
   const companyAuth = [
     ...deps.auth.requireAuth,
     requireCompany,

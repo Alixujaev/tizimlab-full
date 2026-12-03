@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { AuthMiddleware } from '../../middleware/authenticate.js';
 import { requireCompany, requirePermission } from '../../middleware/authenticate.js';
-import { validate } from '../../middleware/validate.js';
+import { requireUuidParams, validate } from '../../middleware/validate.js';
 import { substancesController } from './substances.controller.js';
 import {
   createSubstanceSchema,
@@ -57,6 +57,7 @@ export interface SubstancesRouterDeps {
 
 export function createSubstancesRouter(deps: SubstancesRouterDeps): Router {
   const router = Router();
+  requireUuidParams(router, 'id');
   const baseMiddleware = [...deps.auth.requireAuth, requireCompany];
 
   /**

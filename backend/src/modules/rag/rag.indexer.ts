@@ -587,10 +587,13 @@ export async function processPendingJobs(deps: RagDeps, limit = 10, db: pg.Pool 
 }
 
 /** Backfill / qayta indekslash: barcha tasdiqlangan manbalar navbatga (kompaniya bo'yicha yoki hammasi). */
-export async function enqueueAllApproved(companyId: string | null): Promise<number> {
+export async function enqueueAllApproved(
+  companyId: string | null,
+  db: pg.Pool | pg.PoolClient = getPool(),
+): Promise<number> {
   const scope = companyId ? 'AND company_id = $1' : '';
   const params = companyId ? [companyId] : [];
-  const { rows } = await query<{ n: string }>(
+  const { rows } = await db.query<{ n: string }>(
     `WITH src AS (
        SELECT company_id, 'protocol' AS t, id FROM protocols WHERE status IN ('approved', 'finalized') ${scope}
        UNION ALL

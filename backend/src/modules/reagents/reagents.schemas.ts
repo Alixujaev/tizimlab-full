@@ -106,9 +106,18 @@ export const listExpensesQuerySchema = paginationQuerySchema.extend({
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
+/** multipart maydonlari — fayl R2 ga yozilishidan OLDIN tekshiriladi (yetim fayl qolmasin). */
 export const uploadDocumentSchema = z.object({
-  docType: reagentDocTypeEnum,
+  docType: reagentDocTypeEnum.default('passport'),
 });
+
+export const expenseCalendarQuerySchema = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/,'Oy formati YYYY-MM bo‘lishi shart')
+    .optional(),
+});
+export type ExpenseCalendarQuery = z.infer<typeof expenseCalendarQuerySchema>;
 
 export const idParamSchema = z.object({
   id: z.string().uuid('Yaroqsiz reaktiv identifikatori'),

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { AuthMiddleware } from '../../middleware/authenticate.js';
 import { requireRole } from '../../middleware/authenticate.js';
-import { validate } from '../../middleware/validate.js';
+import { requireUuidParams, validate } from '../../middleware/validate.js';
 import { companiesController } from './companies.controller.js';
 import {
   createCompanySchema,
@@ -16,6 +16,7 @@ export interface CompaniesRouterDeps {
 
 export function createCompaniesRouter(deps: CompaniesRouterDeps): Router {
   const router = Router();
+  requireUuidParams(router, 'id');
   const superAdminOnly = [...deps.auth.requireAuth, requireRole('super_admin')];
 
   router.get(

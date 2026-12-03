@@ -1,5 +1,5 @@
-import type { Request, RequestHandler } from 'express';
-import type { z } from 'zod';
+import type { Request, RequestHandler, Router } from 'express';
+import { z } from 'zod';
 import { ValidationError } from '../utils/errors.js';
 
 type Part = 'body' | 'query' | 'params';
@@ -41,4 +41,23 @@ export function validate(schemas: Schemas): RequestHandler {
     req.validated = validated;
     next();
   };
+}
+
+const uuidSchema = z.string().uuid();
+
+/**
+ * R-SEC-04: route parametrlari UUID ekanini markaziy tekshiradi (`router.param`). Noto'g'ri id — 400
+ * VALIDATION_ERROR, Postgres xatosiga (22P02) tayanmasdan. Har route'da alohida `validate({ params })` shart emas.
+ */
+export function requireUuidParams(router: Router, ...names: string[]): void {
+  for (const name of names) {
+    router.param(name, (_req, _res, next, value: unknown) => {
+      if (uuidSchema.safeParse(value).success) return next();
+      next(
+        new ValidationError(undefined, [
+          { path: `params.${name}`, message: "Identifikator noto'g'ri formatda" },
+        ]),
+      );
+    });
+  }
 }

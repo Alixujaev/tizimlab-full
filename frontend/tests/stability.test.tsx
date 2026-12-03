@@ -91,11 +91,12 @@ describe('Frontend: Stabilizatsiya sahifalari (P9, spec §8, D-05, D-53..D-58, D
     resetAuth();
     api = new MockAdapter(apiClient);
 
+    // D-22: `{ data, meta }` / `{ data }`
     api.onGet(/\/stability$/).reply(200, {
-      items: [mockStudy],
+      data: [mockStudy],
       meta: { page: 1, limit: 20, total: 1 },
     });
-    api.onGet(/\/stability\/study-1/).reply(200, mockStudyDetail);
+    api.onGet(/\/stability\/study-1/).reply(200, { data: mockStudyDetail });
     api.onGet(/\/samples/).reply(200, { data: [], meta: { page: 1, limit: 100, total: 0 } });
   });
 
@@ -225,7 +226,7 @@ describe('Frontend: Stabilizatsiya sahifalari (P9, spec §8, D-05, D-53..D-58, D
         null;
       api.onPost('/stability').reply((c) => {
         body = JSON.parse(c.data as string);
-        return [201, { ...mockStudy, id: 'study-9' }];
+        return [201, { data: { ...mockStudy, id: 'study-9' } }];
       });
       renderAt('/stability');
       await user.click(await screen.findByRole('button', { name: /Yangi tekshiruv boshlash/ }));
@@ -261,7 +262,10 @@ describe('Frontend: Stabilizatsiya sahifalari (P9, spec §8, D-05, D-53..D-58, D
       let body: unknown = null;
       api.onPost('/stability/study-1/checkpoints').reply((c) => {
         body = JSON.parse(c.data as string);
-        return [201, { ...mockStudyDetail.checkpoints[0], id: 'cp-9', intervalTag: 'T12' }];
+        return [
+          201,
+          { data: { ...mockStudyDetail.checkpoints[0], id: 'cp-9', intervalTag: 'T12' } },
+        ];
       });
       renderAt('/stability/study-1');
       await user.click(await screen.findByRole('button', { name: /Checkpoint qo'shish/i }));

@@ -107,7 +107,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
         .set(auth('labHead'))
         .send({ sampleId });
       expect(lhRes.status).toBe(201);
-      expect(lhRes.body.status).toBe('active');
+      expect(lhRes.body.data.status).toBe('active');
     });
 
     it('stability:record — kontrolyor taqiqlanadi (403), lab_head/admin/director ruxsat etiladi (R-ROLE-63..67)', async () => {
@@ -119,7 +119,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           sampleId,
           checkpoints: [{ intervalTag: 'T3', dueDate: '2026-11-01', assignedTo: users.chemist!.id }],
         });
-      const checkpointId = studyRes.body.checkpoints[0].id;
+      const checkpointId = studyRes.body.data.checkpoints[0].id;
 
       // kontrolyor -> 403
       const kRes = await request(app)
@@ -152,8 +152,8 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
             { intervalTag: 'T6', dueDate: '2026-12-01', assignedTo: users.chemist2!.id },
           ],
         });
-      const cp1Id = studyRes.body.checkpoints[0].id;
-      const cp2Id = studyRes.body.checkpoints[1].id;
+      const cp1Id = studyRes.body.data.checkpoints[0].id;
+      const cp2Id = studyRes.body.data.checkpoints[1].id;
 
       // chemist cp1 ga biriktirilgan -> 200
       const okRes = await request(app)
@@ -227,7 +227,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           checkpoints: [{ intervalTag: 'T0-start', dueDate: '2026-10-15' }],
         });
       expect(res.status).toBe(201);
-      const cp = res.body.checkpoints[0];
+      const cp = res.body.data.checkpoints[0];
       expect(cp.results.length).toBe(5);
       const paramNames = cp.results.map((r: { parameter: string }) => r.parameter);
       expect(paramNames).toContain('Tavsif (Description)');
@@ -248,7 +248,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           sampleId: sId,
           checkpoints: [{ intervalTag: 'T3', dueDate: '2026-11-01' }],
         });
-      const studyId = studyRes.body.id;
+      const studyId = studyRes.body.data.id;
 
       const dupRes = await request(app)
         .post(`/api/v1/stability/${studyId}/checkpoints`)
@@ -266,8 +266,8 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           sampleId: sId,
           checkpoints: [{ intervalTag: 'T6', dueDate: '2026-12-01' }],
         });
-      const cpId = studyRes.body.checkpoints[0].id;
-      expect(studyRes.body.checkpoints[0].status).toBe('pending');
+      const cpId = studyRes.body.data.checkpoints[0].id;
+      expect(studyRes.body.data.checkpoints[0].status).toBe('pending');
 
       const recRes = await request(app)
         .post(`/api/v1/stability/checkpoints/${cpId}/results`)
@@ -276,7 +276,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           results: [{ parameter: 'Assay', currentValue: '99.1%', resultStatus: 'pass' }],
         });
       expect(recRes.status).toBe(200);
-      expect(recRes.body.status).toBe('in_progress');
+      expect(recRes.body.data.status).toBe('in_progress');
     });
 
     it('R-STAB-31, D-54: natijasi bor checkpointni o‘chirib bo‘lmaydi (409)', async () => {
@@ -288,7 +288,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           sampleId: sId,
           checkpoints: [{ intervalTag: 'T9', dueDate: '2027-01-01' }],
         });
-      const cpId = studyRes.body.checkpoints[0].id;
+      const cpId = studyRes.body.data.checkpoints[0].id;
 
       // Natija kiritish
       await request(app)
@@ -319,8 +319,8 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           ],
           checkpoints: [{ intervalTag: 'T3', dueDate: '2026-11-01' }],
         });
-      const studyId = studyRes.body.id;
-      const cpId = studyRes.body.checkpoints[0].id;
+      const studyId = studyRes.body.data.id;
+      const cpId = studyRes.body.data.checkpoints[0].id;
 
       // 1-ta parametr kiritildi, 2-chisi yo'q -> complete rad etiladi
       await request(app)
@@ -348,11 +348,11 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
         .post(`/api/v1/stability/checkpoints/${cpId}/complete`)
         .set(auth('admin'));
       expect(successComplete.status).toBe(200);
-      expect(successComplete.body.status).toBe('completed');
+      expect(successComplete.body.data.status).toBe('completed');
 
       // Barcha checkpointlar yakunlangani sababli study ham avtomatik completed bo'lishi kerak (R-STAB-34, D-56)
       const stRes = await request(app).get(`/api/v1/stability/${studyId}`).set(auth('admin'));
-      expect(stRes.body.status).toBe('completed');
+      expect(stRes.body.data.status).toBe('completed');
     });
   });
 
@@ -367,7 +367,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           parameters: [{ parameter: 'Assay' }],
           checkpoints: [{ intervalTag: 'T1', dueDate: '2026-11-01' }],
         });
-      const cpId = studyRes.body.checkpoints[0].id;
+      const cpId = studyRes.body.data.checkpoints[0].id;
 
       // Active study bor -> delete 409
       const delSampleRes = await request(app).delete(`/api/v1/registry/${sId}`).set(auth('admin'));
@@ -431,7 +431,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           sampleId: sId,
           checkpoints: [{ intervalTag: 'T-Past', dueDate, assignedTo: users.chemist!.id }],
         });
-      const cpId = studyRes.body.checkpoints[0].id;
+      const cpId = studyRes.body.data.checkpoints[0].id;
 
       // 1-marta job ishga tushadi
       const res1 = await runStabilityReminderJob({ now });
@@ -441,7 +441,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
 
       // Checkpoint statusi overdue bo'lganini tekshiramiz (R-STAB-24)
       const cpRes = await request(app).get(`/api/v1/stability/checkpoints/${cpId}`).set(auth('admin'));
-      expect(cpRes.body.status).toBe('overdue');
+      expect(cpRes.body.data.status).toBe('overdue');
 
       // 2-marta ishga tushganda takroriy xabarnoma bo'lmaydi (Q-46, idempotent)
       const res2 = await runStabilityReminderJob({ now: new Date('2026-10-10T16:00:00Z') });
@@ -461,7 +461,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           parameters: [{ parameter: 'Assay' }],
           checkpoints: [{ intervalTag: 'T-Completed', dueDate }],
         });
-      const cpId = studyRes.body.checkpoints[0].id;
+      const cpId = studyRes.body.data.checkpoints[0].id;
 
       // Yakunlaymiz
       await request(app)
@@ -475,7 +475,7 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
       expect(jobRes.overdueCount).toBe(0);
 
       const cpRes = await request(app).get(`/api/v1/stability/checkpoints/${cpId}`).set(auth('admin'));
-      expect(cpRes.body.status).toBe('completed');
+      expect(cpRes.body.data.status).toBe('completed');
     });
   });
 
@@ -489,8 +489,8 @@ describeDb('P9: Stabilizatsiya tekshiruvlari (spec §8, SCHEMA_DIFF P9, D-05, D-
           sampleId: sId,
           checkpoints: [{ intervalTag: 'T-Iso', dueDate: '2026-11-01' }],
         });
-      const studyId = studyRes.body.id;
-      const cpId = studyRes.body.checkpoints[0].id;
+      const studyId = studyRes.body.data.id;
+      const cpId = studyRes.body.data.checkpoints[0].id;
 
       // Company B admin so'raydi -> 404
       const resStudy = await request(app).get(`/api/v1/stability/${studyId}`).set(auth('adminB'));

@@ -6,6 +6,8 @@ import type { FileStorage } from '../files/files.storage.js';
 import { uploadSingle } from '../files/files.upload.js';
 import { createReagentsController } from './reagents.controller.js';
 import {
+  expenseCalendarQuerySchema,
+  uploadDocumentSchema,
   createReagentSchema,
   createTransactionSchema,
   docIdParamSchema,
@@ -42,6 +44,7 @@ export function createReagentsRouter(deps: ReagentsRouterDeps): Router {
     '/expenses/calendar',
     ...companyAuth,
     requirePermission('reagents', 'view'),
+    validate({ query: expenseCalendarQuerySchema }),
     controller.getExpenseCalendar,
   );
 
@@ -169,6 +172,7 @@ export function createReagentsRouter(deps: ReagentsRouterDeps): Router {
     requirePermission('reagents', 'write'),
     validate({ params: idParamSchema }),
     uploadSingle('file', REAGENT_DOC_MAX_BYTES),
+    validate({ body: uploadDocumentSchema }),
     controller.uploadDocument,
   );
 

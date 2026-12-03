@@ -118,31 +118,37 @@ export async function unlinkTelegram(
   companyId: string | null,
   meta: RequestMeta = { ip: null, userAgent: null },
 ): Promise<{ success: true }> {
-  const { rows } = await query<{ id: string; company_id: string | null; telegram_chat_id: string | null }>(
-    `UPDATE users
-     SET telegram_chat_id = NULL, telegram_linked_at = NULL, telegram_username = NULL
-     WHERE id = $1 AND ($2::uuid IS NULL OR company_id = $2::uuid)
-     RETURNING id, company_id, telegram_chat_id`,
-    [userId, companyId],
-  );
+  return withTransaction(async (tx) => {
+    const { rows } = await tx.query<{
+      id: string;
+      company_id: string | null;
+      telegram_chat_id: string | null;
+    }>(
+      `UPDATE users
+       SET telegram_chat_id = NULL, telegram_linked_at = NULL, telegram_username = NULL
+       WHERE id = $1 AND ($2::uuid IS NULL OR company_id = $2::uuid)
+       RETURNING id, company_id, telegram_chat_id`,
+      [userId, companyId],
+    );
 
-  const user = rows[0];
-  if (!user) {
-    throw new NotFoundError('Foydalanuvchi topilmadi');
-  }
+    const user = rows[0];
+    if (!user) {
+      throw new NotFoundError('Foydalanuvchi topilmadi');
+    }
 
-  await writeAudit(undefined, {
-    tableName: 'users',
-    recordId: userId,
-    action: 'telegram_unlink',
-    userId,
-    companyId: user.company_id,
-    newValues: { telegram_chat_id: null },
-    ip: meta.ip,
-    userAgent: meta.userAgent,
+    await writeAudit(tx, {
+      tableName: 'users',
+      recordId: userId,
+      action: 'telegram_unlink',
+      userId,
+      companyId: user.company_id,
+      newValues: { telegram_chat_id: null },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+
+    return { success: true };
   });
-
-  return { success: true };
 }
 
 /**
@@ -151,31 +157,36 @@ export async function unlinkTelegram(
 export async function unlinkByChatId(
   chatId: number,
 ): Promise<{ success: boolean; user?: { id: string; fullName: string } }> {
-  const { rows } = await query<{ id: string; company_id: string | null; full_name: string }>(
-    `UPDATE users
-     SET telegram_chat_id = NULL, telegram_linked_at = NULL, telegram_username = NULL
-     WHERE telegram_chat_id = $1
-     RETURNING id, company_id, full_name`,
-    [chatId],
-  );
+  return withTransaction(async (tx) => {
+    const { rows } = await tx.query<{ id: string; company_id: string | null; full_name: string }>(
+      `UPDATE users
+       SET telegram_chat_id = NULL, telegram_linked_at = NULL, telegram_username = NULL
+       WHERE telegram_chat_id = $1
+       RETURNING id, company_id, full_name`,
+      [chatId],
+    );
 
-  const user = rows[0];
-  if (!user) return { success: false };
+    const user = rows[0];
+    if (!user) return { success: false };
 
-  await writeAudit(undefined, {
-    tableName: 'users',
-    recordId: user.id,
-    action: 'telegram_unlink',
-    userId: user.id,
-    companyId: user.company_id,
-    newValues: { telegram_chat_id: null, source: 'telegram_bot' },
+    await writeAudit(tx, {
+      tableName: 'users',
+      recordId: user.id,
+      action: 'telegram_unlink',
+      userId: user.id,
+      companyId: user.company_id,
+      newValues: { telegram_chat_id: null, source: 'telegram_bot' },
+    });
+
+    return { success: true, user: { id: user.id, fullName: user.full_name } };
   });
-
-  return { success: true, user: { id: user.id, fullName: user.full_name } };
 }
 
 export type LinkAccountResult =
-  | { success: true; user: { id: string; fullName: string; role: string; companyName: string | null } }
+  | {
+      success: true;
+      user: { id: string; fullName: string; role: string; companyName: string | null };
+    }
   | { success: false; reason: 'INVALID_TOKEN' | 'ALREADY_USED' | 'EXPIRED' };
 
 /**
@@ -219,10 +230,9 @@ export async function linkTelegramAccount(
     }
 
     // Bir martalik: used_at ni hozirgi vaqtga belgilash
-    await client.query(
-      `UPDATE telegram_link_tokens SET used_at = now() WHERE id = $1`,
-      [tokenRow.id],
-    );
+    await client.query(`UPDATE telegram_link_tokens SET used_at = now() WHERE id = $1`, [
+      tokenRow.id,
+    ]);
 
     // Agar bu telegram_chat_id boshqa foydalanuvchiga ulangan bo'lsa, eskisini bo'shatamiz
     await client.query(
@@ -404,7 +414,7 @@ export function validateInitData(
     calculatedBuffer.length !== providedBuffer.length ||
     !timingSafeEqual(calculatedBuffer, providedBuffer)
   ) {
-    throw new UnauthorizedError("Telegram imzo tekshiruvi muvaffaqiyatsiz (HMAC mos kelmadi)");
+    throw new UnauthorizedError('Telegram imzo tekshiruvi muvaffaqiyatsiz (HMAC mos kelmadi)');
   }
 
   if (checkReplay) {
@@ -424,7 +434,7 @@ export function validateInitData(
   }
 
   if (!telegramUser.id) {
-    throw new UnauthorizedError("Telegram user id topilmadi");
+    throw new UnauthorizedError('Telegram user id topilmadi');
   }
 
   return { telegramUser, authDate };
@@ -488,7 +498,11 @@ const NOTIFICATION_TITLES: Record<string, Record<'uz' | 'ru' | 'en', string>> = 
     ru: 'Новый реактив ожидает подтверждения',
     en: 'New reagent awaiting approval',
   },
-  reagent_approved: { uz: 'Reaktiv tasdiqlandi', ru: 'Реактив подтверждён', en: 'Reagent approved' },
+  reagent_approved: {
+    uz: 'Reaktiv tasdiqlandi',
+    ru: 'Реактив подтверждён',
+    en: 'Reagent approved',
+  },
   equipment_calibration_due: {
     uz: 'Apparat kalibrlash muddati yaqinlashmoqda',
     ru: 'Приближается срок калибровки прибора',
@@ -738,9 +752,11 @@ export async function sendTelegramNotification(
     const user = rows[0];
     if (!user || !user.telegram_chat_id) return false;
 
-    const lang = (user.telegram_language === 'ru' || user.telegram_language === 'en'
-      ? user.telegram_language
-      : 'uz') as 'uz' | 'ru' | 'en';
+    const lang = (
+      user.telegram_language === 'ru' || user.telegram_language === 'en'
+        ? user.telegram_language
+        : 'uz'
+    ) as 'uz' | 'ru' | 'en';
 
     const text = formatTelegramNotification(dto, lang);
     const action = getNotificationActionUrl(dto, webAppUrlOverride ?? activeWebAppUrl);
@@ -765,7 +781,11 @@ export async function sendTelegramNotification(
     await sender.sendMessage(Number(user.telegram_chat_id), text, options);
     return true;
   } catch (err) {
-    logger.error('Telegramga xabarnoma yuborishda xatolik:', { err, userId, notificationId: dto.id });
+    logger.error('Telegramga xabarnoma yuborishda xatolik:', {
+      err,
+      userId,
+      notificationId: dto.id,
+    });
     return false;
   }
 }

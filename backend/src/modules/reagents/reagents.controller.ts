@@ -3,6 +3,8 @@ import { AppError, ForbiddenError, UnauthorizedError } from '../../utils/errors.
 import { sendCreated, sendOk, sendPaginated } from '../../utils/http.js';
 import type { FileStorage } from '../files/files.storage.js';
 import type {
+  ExpenseCalendarQuery,
+  UploadDocumentInput,
   CreateReagentInput,
   CreateTransactionInput,
   ListExpensesQuery,
@@ -146,7 +148,8 @@ export function createReagentsController(storage: FileStorage | null) {
 
     async getExpenseCalendar(req: Request, res: Response): Promise<void> {
       const actor = getActor(req);
-      const ym = (req.query.month as string) || new Date().toISOString().slice(0, 7);
+      const { month } = req.validated.query as ExpenseCalendarQuery;
+      const ym = month ?? new Date().toISOString().slice(0, 7);
       const result = await reagentsService.getExpenseCalendar(actor.companyId, ym);
       sendOk(res, result);
     },
@@ -157,7 +160,7 @@ export function createReagentsController(storage: FileStorage | null) {
       const file = req.file
         ? { originalname: req.file.originalname, buffer: req.file.buffer, size: req.file.size }
         : undefined;
-      const docType = (req.body.docType || 'passport') as 'passport' | 'analysis';
+      const { docType } = req.validated.body as UploadDocumentInput;
       const doc = await reagentsService.uploadReagentDocument(
         s,
         actor.companyId,
