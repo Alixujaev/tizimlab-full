@@ -1,4 +1,4 @@
-# SPEC_CHECKLIST — barcha tekshiriladigan talablar
+[x] |[x] |[x] |[x] |[x] |[x] |# SPEC_CHECKLIST — barcha tekshiriladigan talablar
 
 "Hech narsa tushib qolmasin" kafolati. Har qator — bitta tekshiriladigan talab.
 
@@ -90,7 +90,7 @@
 | R-ROLE-76 | Faoliyat jurnali: `director` — RUXSAT. | 01-roles §1 | P10 | [x] |
 | R-ROLE-77 | Faoliyat jurnali: `admin` — RUXSAT. | 01-roles §1 | P10 | [x] |
 | R-ROLE-78 | Rol ruxsatlaridan tashqari `user_permissions` orqali individual ruxsat berish mumkin, `requirePermission(resource, action)` bilan tekshiriladi. | 01-roles §1 | P2 | [x] |
-| R-ROLE-79 | Matritsadagi har bir TAQIQ backend'da (403) majburlanadi — faqat UI'da yashirish yetarli emas. | 01-roles §1, 16 §16 | P12 | [ ] |
+| R-ROLE-79 | Matritsadagi har bir TAQIQ backend'da (403) majburlanadi — faqat UI'da yashirish yetarli emas. | 01-roles §1, 16 §16 | P12 | [x] |
 
 ## TENANT — Ko'p-kompaniyalilik
 
@@ -105,10 +105,10 @@
 | R-TENANT-07 | `super_admin` yangi kompaniya yaratadi (nomi + `slug`). | 02-multitenancy §2 | P2 | [x] |
 | R-TENANT-08 | `super_admin` kompaniyani faollashtiradi/nofaollashtiradi (`is_active`); jismoniy o'chirish yo'q. | 02-multitenancy §2, DECISIONS.md D-34 | P2 | [x] |
 | R-TENANT-09 | `super_admin` kompaniyani tahrirlaydi. | 02-multitenancy §2 | P2 | [x] |
-| R-TENANT-10 | Kompaniya boshqa kompaniyalarning ma'lumotini ko'rmaydi (o'z foydalanuvchilari, namunalari, reaktiv va moddalari). | 02-multitenancy §2 | P12 | [~] |
-| R-TENANT-11 | HAR BIR tenant jadvaliga so'rov service'da `company_id` bo'yicha filtrlanadi (ilova darajasida). | DECISIONS.md D-12 | P12 | [ ] |
+| R-TENANT-10 | Kompaniya boshqa kompaniyalarning ma'lumotini ko'rmaydi (o'z foydalanuvchilari, namunalari, reaktiv va moddalari). | 02-multitenancy §2 | P12 | [x] |
+| R-TENANT-11 | HAR BIR tenant jadvaliga so'rov service'da `company_id` bo'yicha filtrlanadi (ilova darajasida). | DECISIONS.md D-12 | P12 | [x] |
 | R-TENANT-12 | Har fazada yangi tenant endpointlar uchun kompaniyalararo izolyatsiya integration testi yoziladi. | DECISIONS.md D-12 | P2 | [x] |
-| R-TENANT-13 | Barcha tenant endpointlarini qamrab oluvchi yakuniy izolyatsiya integration testi. | DECISIONS.md D-12 | P12 | [ ] |
+| R-TENANT-13 | Barcha tenant endpointlarini qamrab oluvchi yakuniy izolyatsiya integration testi. | DECISIONS.md D-12 | P12 | [x] |
 | R-TENANT-14 | `super_admin` CLI skript bilan yaratiladi (`npm run` buyrug'i). | DECISIONS.md D-35 | P2 | [x] |
 | R-TENANT-15 | Kompaniya yaratishda `super_admin` shu kompaniyaning birinchi `admin` foydalanuvchisini yaratadi; boshqa foydalanuvchilarni yarata olmaydi. | DECISIONS.md D-35 | P2 | [x] |
 | R-TENANT-16 | Nofaollashtirilgan kompaniyani qayta faollashtirish mumkin. | DECISIONS.md D-34 | P2 | [x] |
@@ -556,8 +556,8 @@
 | R-SEC-03 | Rate-limit faqat `NODE_ENV=production` da yoqiladi. | 15-auth §15 | P1 | [x] |
 | R-SEC-04 | Barcha kiruvchi ma'lumotlar Zod bilan validatsiya qilinadi. | 15-auth §15 | P1 | [~] |
 | R-SEC-05 | Muhit o'zgaruvchilari Zod bilan validatsiya qilinadi; noto'g'ri env'da server ishga tushmaydi. | 15-auth §15, 16 §16 | P1 | [x] |
-| R-SEC-06 | SQL faqat parametrlashtirilgan (`$1`), string konkatenatsiya yo'q. | 16-architecture §16 | P12 | [ ] |
-| R-SEC-07 | Sirlar (token, parol, kalitlar) logga yozilmaydi. | 15-auth §15 | P12 | [ ] |
+| R-SEC-06 | SQL faqat parametrlashtirilgan (`$1`), string konkatenatsiya yo'q. | 16-architecture §16 | P12 | [x] |
+| R-SEC-07 | Sirlar (token, parol, kalitlar) logga yozilmaydi. | 15-auth §15 | P12 | [x] |
 
 ## ARCH — Texnik arxitektura (env, middleware, jadvallar, infratuzilma)
 
@@ -824,6 +824,14 @@
 
 `[x]` bo'lmagan qatorlar sababi (faqat ishlov berilgan fazalar uchun). Faza yopilganda yangilanadi.
 
+### P21 (deploydan oldingi xavfsizlik va tenant izolyatsiyasi)
+- R-TENANT-11 `[x]` — barcha `src/modules/**` SQL so'rovlari qo'lda audit qilindi (company_id filtri, JOIN'lar, body'dagi boshqa resurs havolalari). Topilgan 2 kamchilik tuzatildi: stability checkpoint `assignedTo` boshqa kompaniya foydalanuvchisini qabul qilardi (ismi JOIN orqali ko'rinardi) va reaktiv tranzaksiyasi `protocolId` kompaniyaga tekshirilmasdi — endi 404 (`tenant-isolation.test.ts` › "D-12: body’dagi boshqa kompaniya havolalari rad etiladi").
+- R-TENANT-10, R-TENANT-13 `[x]` — `backend/tests/tenant-isolation.test.ts`: A kompaniyasida har turdagi resurs, B tokeni bilan HAR tenant endpointi (jadval; 403/404, ro'yxatlarda A markeri yo'q) + nazorat (A o'zinikini ko'radi) + guard testi: ilovadagi har route jadvalda yoki asoslangan istisno ro'yxatida bo'lmasa test yiqiladi.
+- R-ROLE-79 `[x]` — `backend/tests/role-matrix.test.ts`: matritsa guard middleware'larining o'zidan (`requireCompany`/`requireRole`/`requirePermission` metama'lumoti + `ROLE_PERMISSIONS`); har route × taqiqlangan rol → 403.
+- R-SEC-06 `[x]`, R-SEC-07 `[x]` — `backend/tests/source-safety.test.ts`: AST bo'yicha butun `src/` (SQL shabloniga faqat `$N` o'rni yoki tayyor bo'lak; `logger.*` argumentlarida body/sarlavha/parol/token/mazmun yo'q) + linterning o'z sinovlari + ishlayotgan ilova loglarida parol/token yo'qligi.
+- R-SEC-04 `[~]` — audit: `validate()` siz route'lar ro'yxati (P21 hisobotida). Xavflilari: `POST /reagents/:id/documents` (`docType` tekshirilmaydi), `GET /reagents/expenses/calendar` (`month` tekshirilmaydi), `GET /stability/sample/:sampleId`, `companies/:id`, `admin/users/:id*`, `substances/:id`, `samples/:id*`, `registry/:id*` (params UUID tekshiruvisiz — noto'g'ri qiymat 22P02 → 400, xavfsiz, lekin bir xil emas).
+- R-ARCH-04 `[~]` — audit: tranzaksiyasiz "yozuv + audit" funksiyalari: `temperature.service` (`createSensorConfig`, `updateSensorConfig`, `deleteSensorConfig`, `resolveAlert`), `telegram.service` (`unlinkTelegram`, `unlinkByChatId`), `rag.router` (`/reindex`; SQL router'da). Tuzatilmagan (faqat audit).
+
 ### P20 (E2E — Playwright, `e2e/tests/`)
 R-FLOW qatorlari E2E testlariga (test nomida R-ID) bog'langan; hammasi jonli ilovada (backend test rejimi + production build) o'tgan:
 - R-FLOW-01, 02, 03, 04, 05, 06, 10 `[x]` — `sample-flow.spec.ts` › "R-FLOW-01..06, R-FLOW-10: namuna kiritishdan reyestrgacha (rad etish bilan)": kontrolyor AI (mock) + qo'lda → `pending_assignment`; lab_head xabar (qo'ng'iroq) → biriktirish → protokol avtomatik, kimyogarga real vaqtli toast (Socket.IO); kimyogar fayl + peak + apparat + ND + tahlillar soni → `submitted`; rad (sabab) → kimyogar sababni ko'radi, faylni almashtirib qayta yuboradi; tasdiq + rad tarixi; director yakunlaydi; reyestr qidiruvi va fayl yuklab olish (oxirgi versiya mazmuni tekshiriladi). R-FLOW-02 ning Telegram kanali E2E da o'chiq (tashqi API) — `backend/tests/telegram.test.ts` ("createNotification P6 oqimida Telegram kanali chaqiriladi") qoplaydi.
@@ -895,8 +903,8 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 
 | Bo'lim | Jami | [x] | [~] | [ ] |
 |---|---|---|---|---|
-| ROLE — Rollar va ruxsat matritsasi | 79 | 78 | 0 | 1 |
-| TENANT — Ko'p-kompaniyalilik | 16 | 13 | 1 | 2 |
+| ROLE — Rollar va ruxsat matritsasi | 79 | 79 | 0 | 0 |
+| TENANT — Ko'p-kompaniyalilik | 16 | 16 | 0 | 0 |
 | SAMPLE — Namunalar | 41 | 40 | 1 | 0 |
 | PASS — Namuna pasporti | 25 | 23 | 2 | 0 |
 | REG — Reyestr | 17 | 17 | 0 | 0 |
@@ -912,7 +920,7 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 | TG — Telegram | 18 | 18 | 0 | 0 |
 | I18N — Ko'p tillilik | 9 | 8 | 1 | 0 |
 | AUTH — Autentifikatsiya va xavfsizlik | 26 | 26 | 0 | 0 |
-| SEC — Xavfsizlik choralari | 7 | 4 | 1 | 2 |
+| SEC — Xavfsizlik choralari | 7 | 6 | 1 | 0 |
 | ARCH — Texnik arxitektura (env, middleware, jadvallar, infratuzilma) | 85 | 75 | 8 | 2 |
 | FE — Frontend sahifalar, yo'llar, Sidebar | 45 | 41 | 4 | 0 |
 | FLOW — Asosiy ish oqimi (E2E) | 11 | 11 | 0 | 0 |
@@ -921,7 +929,7 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 | P17 — Apparatlar, ND, moslik va ND bo'yicha avto-sarf (AI-siz) | 11 | 11 | 0 | 0 |
 | P18 — AI-OCR yordamchi, metadata, peak fayllar, harorat taklifi, yagona tarix (TZ Addendum) | 16 | 16 | 0 | 0 |
 | P19 — OOS AI Copilot (ichki baza + tashqi bilim, TZ §3.4, Addendum §2 4-bosqich) | 12 | 12 | 0 | 0 |
-| **Jami** | 682 | 633 | 42 | 7 |
+| **Jami** | 682 | 639 | 41 | 2 |
 
 ### Fazalar bo'yicha
 
@@ -938,7 +946,7 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 | P9 | 58 | 51 | 7 | 0 |
 | P10 | 25 | 23 | 2 | 0 |
 | P11 | 26 | 26 | 0 | 0 |
-| P12 | 28 | 19 | 2 | 7 |
+| P12 | 28 | 25 | 1 | 2 |
 | P13 | 16 | 16 | 0 | 0 |
 | P14 | 0 | 0 | 0 | 0 |
 | P15 | 0 | 0 | 0 | 0 |
@@ -946,4 +954,4 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 | P17 | 11 | 11 | 0 | 0 |
 | P18 | 16 | 16 | 0 | 0 |
 | P19 | 12 | 12 | 0 | 0 |
-| **Jami** | 682 | 633 | 42 | 7 |
+| **Jami** | 682 | 639 | 41 | 2 |
