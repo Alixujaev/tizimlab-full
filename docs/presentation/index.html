@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TizimLab (LabControl) — investorlar uchun taqdimot</title>
+<style>
+  :root {
+    --accent: #7c3aed;
+    --accent-dark: #5b21b6;
+    --accent-ink: #2e1065;
+    --accent-soft: #ede9fe;
+    --accent-faint: #f5f3ff;
+    --ink: #1c1a27;
+    --muted: #5f5b70;
+    --line: #e4e0ef;
+    --bg: #ffffff;
+    --stage: #f4f2f8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--stage);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Slayd (1600×900, ekranga moslab masshtablanadi) ---------- */
+  .slide {
+    position: absolute; top: calc(50% - 30px); left: 50%;
+    width: 1600px; height: 900px;
+    transform: translate(-50%, -50%) scale(var(--scale, 1));
+    background: var(--bg);
+    padding: 72px 88px 80px;
+    display: none;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(46, 16, 101, 0.12);
+    overflow: hidden;
+  }
+  .slide.active { display: flex; }
+  .slide::after {
+    content: attr(data-n);
+    position: absolute; right: 88px; bottom: 34px;
+    font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .slide::before {
+    content: "TizimLab";
+    position: absolute; left: 88px; bottom: 34px;
+    font-size: 18px; font-weight: 600; color: var(--accent);
+  }
+  .slide.cover::before, .slide.cover::after { color: rgba(255,255,255,.7); }
+
+  .kicker { font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+  h1 { font-size: 64px; line-height: 1.08; font-weight: 750; letter-spacing: -.02em; }
+  h2 { font-size: 52px; line-height: 1.1; font-weight: 750; letter-spacing: -.015em; margin-bottom: 36px; max-width: 1300px; }
+  h3 { font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+  p, li { font-size: 26px; line-height: 1.45; }
+  .lead { font-size: 30px; line-height: 1.45; color: var(--muted); max-width: 1250px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 20px; line-height: 1.45; }
+  .note { font-size: 17px; color: var(--muted); margin-top: auto; padding-top: 16px; }
+  ul.clean { list-style: none; }
+  ul.clean li { position: relative; padding-left: 34px; margin-bottom: 14px; }
+  ul.clean.tight li { font-size: 23px; }
+  ul.clean li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 12px; height: 12px; border-radius: 3px; background: var(--accent); }
+  strong { font-weight: 700; }
+  code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .82em; background: var(--accent-faint); padding: 1px 6px; border-radius: 6px; }
+  .accent { color: var(--accent); }
+
+  .grid { display: grid; gap: 28px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; align-items: start; flex: 1; min-height: 0; }
+  .card { border: 1.5px solid var(--line); border-radius: 16px; padding: 26px 28px; background: #fff; }
+  .card.soft { background: var(--accent-faint); border-color: var(--accent-soft); }
+  .card p, .card li { font-size: 22px; }
+  .card h3 { font-size: 25px; }
+
+  .stat { border-radius: 16px; padding: 26px 28px; background: var(--accent-faint); border: 1.5px solid var(--accent-soft); }
+  .stat .num { font-size: 60px; font-weight: 800; color: var(--accent-dark); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .lbl { font-size: 21px; color: var(--ink); margin-top: 10px; line-height: 1.35; }
+  .stat .sub { font-size: 17px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+
+  /* Skrinshot ramkasi */
+  .shot { border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 8px 28px rgba(46,16,101,.10); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .bar { height: 22px; background: #f3f1f8; border-bottom: 1px solid var(--line); display: flex; gap: 7px; align-items: center; padding-left: 12px; }
+  .shot .bar i { width: 9px; height: 9px; border-radius: 50%; background: #d9d3e8; display: block; }
+  .cap { font-size: 18px; color: var(--muted); margin-top: 10px; }
+  .phone { border: 1.5px solid var(--line); border-radius: 30px; padding: 10px; background: #fff; box-shadow: 0 8px 28px rgba(46,16,101,.12); }
+  .phone img { display: block; width: 100%; border-radius: 22px; }
+
+  /* Jadval */
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 20px; line-height: 1.35; vertical-align: top; }
+  th { font-size: 16px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+  td.c, th.c { text-align: center; }
+  .yes { color: var(--accent-dark); font-weight: 700; }
+  .no { color: #b3aec2; }
+
+  /* Bo'sh joy */
+  .ph { border: 2px dashed #c4b5fd; border-radius: 16px; padding: 26px 30px; background: var(--accent-faint); color: var(--accent-ink); font-size: 23px; line-height: 1.45; }
+  .ph b { color: var(--accent-dark); }
+
+  .tag { display: inline-block; font-size: 17px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); margin-right: 8px; }
+  .tag.line { background: #fff; border: 1.5px solid var(--accent-soft); }
+
+  /* Muqova */
+  .cover { background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 55%, #7c3aed 100%); color: #fff; justify-content: center; }
+  .cover h1 { font-size: 92px; }
+  .cover .lead { color: rgba(255,255,255,.9); font-size: 36px; max-width: 1150px; margin-top: 28px; }
+  .cover .meta { margin-top: 56px; font-size: 22px; color: rgba(255,255,255,.75); }
+  .mark { width: 120px; height: 120px; margin-bottom: 36px; }
+
+  /* Boshqaruv */
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); width: 0; transition: width .25s ease; z-index: 10; }
+  .controls { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; z-index: 10; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px; box-shadow: 0 4px 16px rgba(46,16,101,.12); }
+  .controls button { border: 0; background: var(--accent); color: #fff; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; cursor: pointer; display: grid; place-items: center; }
+  .controls button:disabled { background: #d6cff0; cursor: default; }
+  .controls button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+  .counter { font-size: 15px; color: var(--muted); min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
+  .hint { position: fixed; top: 12px; right: 16px; font-size: 13px; color: var(--muted); z-index: 10; }
+
+  /* PDF: har slayd bitta 16:9 sahifa */
+  @page { size: 1600px 900px; margin: 0; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: #fff; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .controls, .progress, .hint { display: none !important; }
+    .slide {
+      display: flex !important; position: relative; top: auto; left: auto; transform: none;
+      box-shadow: none; break-after: page; page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="hint">← → yoki bosish bilan almashtiring · PDF: Ctrl+P → "PDF sifatida saqlash"</div>
+
+<main class="deck" id="deck">
+
+<!-- 1. Sarlavha -->
+<section class="slide cover">
+  <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M24.4 46.2 44.8 57.6v22.9L24.4 92 4.1 80.5V57.6z" fill="#fff" fill-opacity=".35"/>
+    <path d="M75.5 30.9 95.7 42.3v23L75.5 76.7 55.2 65.3v-23z" fill="#fff" fill-opacity=".6"/>
+    <path d="M52.5 7.9 80.6 23.2v30.6L52.5 69.1 24.5 53.8V23.2z" fill="#fff"/>
+  </svg>
+  <h1>TizimLab <span style="font-weight:400;opacity:.8">(LabControl)</span></h1>
+  <p class="lead">Farmatsevtika laboratoriyasida namunaning qabul qilinishidan arxivgacha bo'lgan butun yo'li — bitta tizimda, kim, qachon, nima qilgani izi bilan.</p>
+  <p class="meta">Ko'p-kompaniyali LIMS SaaS · Investorlar uchun taqdimot · 2026-yil dekabr</p>
+</section>
+
+<!-- 2. Muammo -->
+<section class="slide">
+  <div class="kicker">Muammo</div>
+  <h2>Laboratoriya jarayoni qog'ozda va tarqoq Excel fayllarda yuritiladi</h2>
+  <div class="grid g3" style="margin-top:8px">
+    <div class="card"><h3>Nazorat qiyin</h3><p>Namuna qaysi bosqichda, kimda turgani, protokol tasdiqlanganmi — bir joyda ko'rinmaydi.</p></div>
+    <div class="card"><h3>Muddatlar chalkashadi</h3><p>Tahlil, reaktiv yaroqliligi, apparat kalibrovkasi, stabilizatsiya checkpointlari — eslatmasiz o'tib ketadi.</p></div>
+    <div class="card"><h3>Izni kuzatib bo'lmaydi</h3><p>Kim, qachon, nimani o'zgartirgani yozilmaydi; tekshiruvda isbotlash qiyin.</p></div>
+    <div class="card"><h3>Tasdiqlash zanjiri qo'lda</h3><p>Kimyogar → lab boshlig'i → direktor imzolari qog'ozda yuradi.</p></div>
+    <div class="card"><h3>Saqlash sharoiti</h3><p>Xona harorati va namligi chegaradan chiqsa, darhol bilinmaydi.</p></div>
+    <div class="card"><h3>Me'yordan chetlanish (OOS)</h3><p>Tergov va avvalgi o'xshash holatlarni topish xodim xotirasiga bog'liq.</p></div>
+  </div>
+  <p class="note">Manba: docs/LOYIHA.md §0 "Loyiha maqsadi", §6–§8.</p>
+</section>
+
+<!-- 3. Yechim -->
+<section class="slide">
+  <div class="kicker">Yechim</div>
+  <h2>Bitta raqamli tizim: status, rol, eslatma, iz</h2>
+  <div class="split">
+    <ul class="clean">
+      <li><strong>Har namuna va protokolning aniq holati va tarixi</strong> — kim, qachon, nima qildi.</li>
+      <li><strong>Rolga qarab ruxsat</strong> — kontrolyor kiritadi, kimyogar tahlil qiladi, lab boshlig'i tasdiqlaydi, direktor yakunlaydi. Ruxsat serverda majburlanadi.</li>
+      <li><strong>Avtomatik eslatmalar</strong> — ekranda, real vaqtda va Telegram orqali.</li>
+      <li><strong>AI yordamchi</strong> — hujjatdan maydonlarni taklif qiladi, OOS tergovida ichki bazadan manba topadi. Qarorni inson qiladi.</li>
+      <li><strong>Bitta platforma — ko'p kompaniya</strong>, har birining ma'lumoti izolyatsiyalangan.</li>
+    </ul>
+    <div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="assets/02-dashboard.png" alt="Lab boshlig'i bosh sahifasi"></div>
+      <p class="cap">Lab boshlig'i bosh sahifasi: e'tibor talab qiladigan ishlar va namunalar holati.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Rollar -->
+<section class="slide">
+  <div class="kicker">Foydalanuvchilar va rollar</div>
+  <h2>6 ta rol, har birining aniq vazifasi</h2>
+  <div class="grid" style="grid-template-columns: 1fr 1.15fr; gap: 48px;">
+    <table>
+      <tr><th>Rol</th><th>Asosiy vazifa</th></tr>
+      <tr><td><strong>Kontrolyor</strong></td><td>Namuna kiritadi, laboratoriyaga topshiradi</td></tr>
+      <tr><td><strong>Kimyogar</strong></td><td>Tahlil, protokol fayli, stabilizatsiya natijasi</td></tr>
+      <tr><td><strong>Lab boshlig'i</strong></td><td>Biriktiradi, protokolni tasdiqlaydi, OOS ni yopadi</td></tr>
+      <tr><td><strong>Direktor</strong></td><td>Protokolni yakunlaydi, statistika</td></tr>
+      <tr><td><strong>Admin</strong></td><td>Kompaniya foydalanuvchilari va ruxsatlari</td></tr>
+      <tr><td><strong>Super-admin</strong></td><td>Platforma: kompaniyalar, AI yoqish, audit</td></tr>
+    </table>
+    <div>
+      <table>
+        <tr><th>Amal</th><th class="c">Kontr.</th><th class="c">Kimyo.</th><th class="c">Lab b.</th><th class="c">Dir.</th><th class="c">Admin</th></tr>
+        <tr><td>Namuna yaratish</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
+        <tr><td>Kimyogarga biriktirish</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
+        <tr><td>Protokol fayli</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+        <tr><td>Protokol tasdiqlash</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
+        <tr><td>Protokol yakunlash</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+        <tr><td>OOS ochish / AI chat</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+        <tr><td>OOS yopish</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
+      </table>
+      <p class="small muted" style="margin-top:14px">Kimyogar faqat o'ziga biriktirilgan namunalarni ko'radi. Rolga qo'shimcha — individual ruxsatlar.</p>
+    </div>
+  </div>
+  <p class="note">Manba: docs/spec/01-roles.md (to'liq matritsa 25+ qator).</p>
+</section>
+
+<!-- 5. Ish oqimi -->
+<section class="slide">
+  <div class="kicker">Asosiy ish oqimi</div>
+  <h2>Namunadan hisobotgacha</h2>
+  <svg viewBox="0 0 1424 560" width="1424" height="560" role="img" aria-label="Ish oqimi diagrammasi" style="font-family:inherit">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#7c3aed"/></marker>
+      <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a78bfa"/></marker>
+    </defs>
+    <!-- Asosiy qator -->
+    <g font-size="21">
+      <g transform="translate(0,150)">
+        <rect width="208" height="132" rx="16" fill="#7c3aed"/>
+        <text x="104" y="48" text-anchor="middle" fill="#fff" font-weight="700" font-size="24">1. Namuna</text>
+        <text x="104" y="80" text-anchor="middle" fill="#ede9fe">Kontrolyor</text>
+        <text x="104" y="108" text-anchor="middle" fill="#ede9fe" font-size="17">AI hujjatdan to'ldiradi</text>
+      </g>
+      <g transform="translate(243,150)">
+        <rect width="208" height="132" rx="16" fill="#7c3aed"/>
+        <text x="104" y="48" text-anchor="middle" fill="#fff" font-weight="700" font-size="24">2. Biriktirish</text>
+        <text x="104" y="80" text-anchor="middle" fill="#ede9fe">Lab boshlig'i</text>
+        <text x="104" y="108" text-anchor="middle" fill="#ede9fe" font-size="17">protokol avtomatik</text>
+      </g>
+      <g transform="translate(486,150)">
+        <rect width="208" height="132" rx="16" fill="#7c3aed"/>
+        <text x="104" y="48" text-anchor="middle" fill="#fff" font-weight="700" font-size="24">3. Tahlil</text>
+        <text x="104" y="80" text-anchor="middle" fill="#ede9fe">Kimyogar</text>
+        <text x="104" y="108" text-anchor="middle" fill="#ede9fe" font-size="17">fayl, apparat, ND, sarf</text>
+      </g>
+      <g transform="translate(729,150)">
+        <rect width="208" height="132" rx="16" fill="#7c3aed"/>
+        <text x="104" y="48" text-anchor="middle" fill="#fff" font-weight="700" font-size="24">4. Tasdiqlash</text>
+        <text x="104" y="80" text-anchor="middle" fill="#ede9fe">Lab boshlig'i</text>
+        <text x="104" y="108" text-anchor="middle" fill="#ede9fe" font-size="17">imzo yoki rad etish</text>
+      </g>
+      <g transform="translate(972,150)">
+        <rect width="208" height="132" rx="16" fill="#7c3aed"/>
+        <text x="104" y="48" text-anchor="middle" fill="#fff" font-weight="700" font-size="24">5. Yakunlash</text>
+        <text x="104" y="80" text-anchor="middle" fill="#ede9fe">Direktor</text>
+        <text x="104" y="108" text-anchor="middle" fill="#ede9fe" font-size="17">imzo</text>
+      </g>
+      <g transform="translate(1215,150)">
+        <rect width="208" height="132" rx="16" fill="#2e1065"/>
+        <text x="104" y="48" text-anchor="middle" fill="#fff" font-weight="700" font-size="24">6. Reyestr</text>
+        <text x="104" y="80" text-anchor="middle" fill="#ede9fe">arxiv va qidiruv</text>
+        <text x="104" y="108" text-anchor="middle" fill="#ede9fe" font-size="17">DOCX hisobot</text>
+      </g>
+    </g>
+    <g stroke="#7c3aed" stroke-width="3" fill="none" marker-end="url(#arr)">
+      <line x1="210" y1="216" x2="239" y2="216"/>
+      <line x1="453" y1="216" x2="482" y2="216"/>
+      <line x1="696" y1="216" x2="725" y2="216"/>
+      <line x1="939" y1="216" x2="968" y2="216"/>
+      <line x1="1182" y1="216" x2="1211" y2="216"/>
+    </g>
+    <!-- Pasport: protokolsiz yo'l -->
+    <path d="M104 148 C 104 40, 1319 40, 1319 146" stroke="#a78bfa" stroke-width="3" stroke-dasharray="9 7" fill="none" marker-end="url(#arrg)"/>
+    <rect x="452" y="22" width="520" height="44" rx="22" fill="#f5f3ff" stroke="#ddd6fe"/>
+    <text x="712" y="51" text-anchor="middle" font-size="19" fill="#5b21b6"><tspan font-weight="700">Pasport:</tspan> reaktiv / standart modda — protokolsiz tasdiq</text>
+    <!-- Rad etish -->
+    <path d="M833 284 C 833 340, 650 340, 650 286" stroke="#a78bfa" stroke-width="3" stroke-dasharray="9 7" fill="none" marker-end="url(#arrg)"/>
+    <text x="850" y="356" text-anchor="start" font-size="18" fill="#5b21b6">rad etilsa — qayta tahlil (sababi bilan)</text>
+    <!-- OOS -->
+    <line x1="540" y1="284" x2="540" y2="420" stroke="#7c3aed" stroke-width="3" marker-end="url(#arr)"/>
+    <g transform="translate(400,424)">
+      <rect width="380" height="120" rx="16" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+      <text x="190" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#2e1065">Natija me'yordan tashqari → OOS</text>
+      <text x="190" y="74" text-anchor="middle" font-size="18" fill="#5f5b70">tergov jurnali, AI kopilot (manbali)</text>
+      <text x="190" y="100" text-anchor="middle" font-size="18" fill="#5f5b70">faqat lab boshlig'i yopadi</text>
+    </g>
+    <!-- Stabilizatsiya -->
+    <line x1="1319" y1="284" x2="1319" y2="420" stroke="#7c3aed" stroke-width="3" marker-end="url(#arr)"/>
+    <g transform="translate(1084,424)">
+      <rect width="340" height="120" rx="16" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+      <text x="170" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#2e1065">Stabilizatsiya</text>
+      <text x="170" y="74" text-anchor="middle" font-size="18" fill="#5f5b70">checkpointlar, mas'ul kimyogar</text>
+      <text x="170" y="100" text-anchor="middle" font-size="18" fill="#5f5b70">muddat eslatmalari</text>
+    </g>
+    <!-- Xabarnomalar -->
+    <g transform="translate(0,424)">
+      <rect width="340" height="120" rx="16" fill="#fff" stroke="#e4e0ef" stroke-width="2"/>
+      <text x="170" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#2e1065">Har qadamda</text>
+      <text x="170" y="74" text-anchor="middle" font-size="18" fill="#5f5b70">audit yozuvi va imzo</text>
+      <text x="170" y="100" text-anchor="middle" font-size="18" fill="#5f5b70">ekran + real vaqt + Telegram xabar</text>
+    </g>
+  </svg>
+  <p class="note">Manba: docs/LOYIHA.md §3 (namuna holatlari, pasport), §4 (protokol, imzolar, DOCX), §17 (ish oqimi); DECISIONS D-194 (OOS).</p>
+</section>
+
+<!-- 6. Modullar xaritasi -->
+<section class="slide">
+  <div class="kicker">Modullar xaritasi</div>
+  <h2>Laboratoriyaning butun ish doirasi</h2>
+  <div class="grid g4" style="gap:24px">
+    <div class="card soft"><h3>Asosiy oqim</h3><ul class="clean small"><li>Namunalar va pasport</li><li>Protokollar, imzolar, DOCX</li><li>Reyestr (arxiv)</li><li>Moddalar (3 tilda)</li></ul></div>
+    <div class="card soft"><h3>Resurslar</h3><ul class="clean small"><li>Reaktivlar va katalog</li><li>Xarajat jurnali, FEFO avto-sarf</li><li>Apparatlar, kalibrovka</li><li>Normativ hujjatlar (ND)</li></ul></div>
+    <div class="card soft"><h3>Sifat nazorati</h3><ul class="clean small"><li>Stabilizatsiya</li><li>Harorat va namlik</li><li>OOS jurnali</li><li>Peak natijalari</li></ul></div>
+    <div class="card soft"><h3>Platforma</h3><ul class="clean small"><li>Audit va faoliyat jurnali</li><li>Analitika (kompaniya, xodim)</li><li>Xabarnomalar, Telegram</li><li>AI: OCR, OOS kopilot, bilim bazasi</li></ul></div>
+  </div>
+  <div class="grid g4" style="margin-top:30px; gap:24px">
+    <div class="stat"><div class="num">24</div><div class="lbl">backend modul</div></div>
+    <div class="stat"><div class="num">179</div><div class="lbl">API marshrut (/api/v1)</div></div>
+    <div class="stat"><div class="num">31</div><div class="lbl">ma'lumotlar bazasi migratsiyasi</div></div>
+    <div class="stat"><div class="num">202</div><div class="lbl">qayd etilgan texnik qaror (D-1…D-202)</div></div>
+  </div>
+  <p class="note">Manba: backend/src/modules (papkalar soni), Express route ro'yxati (2026-12-03 sanab chiqilgan), backend/src/db/migrations, docs/spec/DECISIONS.md.</p>
+</section>
+
+<!-- 7. Ekranlar 1 -->
+<section class="slide">
+  <div class="kicker">Ekranlar · 1</div>
+  <h2>Namuna va protokol</h2>
+  <div class="grid g2" style="gap:28px; align-items:start">
+    <div><div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="assets/03-samples.png" alt="Namunalar ro'yxati"></div><p class="cap">Namunalar: holat, biriktirilgan kimyogar, lot/seriya, qidiruv va filtrlar.</p></div>
+    <div><div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="assets/04-sample-passport.png" alt="Namuna sahifasi"></div><p class="cap">Namuna sahifasi: ko'rsatkichlar, harakatlar tarixi, tahlil protokoli (tasdiq, OOS ochish, DOCX).</p></div>
+  </div>
+  <p class="note">Barcha ekranlar — test muhitidagi sintetik ma'lumot (e2e seed).</p>
+</section>
+
+<!-- 8. Ekranlar 2 -->
+<section class="slide">
+  <div class="kicker">Ekranlar · 2</div>
+  <h2 style="margin-bottom:24px">Reaktiv, apparat, harorat, stabillik, analitika</h2>
+  <div class="grid g3" style="gap:22px; align-items:start; width:1180px; margin:0 auto">
+    <div><div class="shot"><img src="assets/07-reagents.png" alt="Reaktivlar"></div><p class="cap">Reaktivlar: zaxira, muddat, tasdiq.</p></div>
+    <div><div class="shot"><img src="assets/08-equipment.png" alt="Apparatlar"></div><p class="cap">Apparatlar: holat va kalibrovka muddati.</p></div>
+    <div><div class="shot"><img src="assets/09-temperature.png" alt="Harorat"></div><p class="cap">Harorat va namlik: chegara va dinamika.</p></div>
+  </div>
+  <div class="grid g3" style="gap:22px; align-items:start; margin:10px auto 0; width:1180px">
+    <div><div class="shot"><img src="assets/10-stability.png" alt="Stabilizatsiya"></div><p class="cap">Stabilizatsiya: checkpointlar, muddatlar.</p></div>
+    <div><div class="shot"><img src="assets/12-analytics.png" alt="Analitika"></div><p class="cap">Direktor: kompaniya analitikasi.</p></div>
+    <div><div class="shot"><img src="assets/12c-team.png" alt="Xodimlar"></div><p class="cap">Xodimlar ko'rsatkichlari, CSV eksport.</p></div>
+  </div>
+</section>
+
+<!-- 9. AI: hujjatdan to'ldirish -->
+<section class="slide">
+  <div class="kicker">AI · hujjatni o'qish</div>
+  <h2>AI taklif qiladi, odam tasdiqlaydi</h2>
+  <div class="grid" style="grid-template-columns: 1.05fr 1fr; gap: 48px; flex:1; min-height:0">
+    <div>
+      <svg viewBox="0 0 700 200" width="700" height="200" role="img" aria-label="AI to'ldirish oqimi" style="font-family:inherit">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 10 5 0 10z" fill="#7c3aed"/></marker></defs>
+        <g font-size="18" text-anchor="middle">
+          <rect x="0" y="4" width="150" height="92" rx="14" fill="#ede9fe"/><text x="75" y="42" font-weight="700" fill="#2e1065">Fayl</text><text x="75" y="68" fill="#5f5b70" font-size="16">PDF yoki rasm</text>
+          <rect x="183" y="4" width="150" height="92" rx="14" fill="#7c3aed"/><text x="258" y="42" font-weight="700" fill="#fff">AI taklifi</text><text x="258" y="68" fill="#ede9fe" font-size="16">+ ishonch darajasi</text>
+          <rect x="366" y="4" width="150" height="92" rx="14" fill="#ede9fe"/><text x="441" y="42" font-weight="700" fill="#2e1065">Forma</text><text x="441" y="68" fill="#5f5b70" font-size="16">"AI", "Tekshiring"</text>
+          <rect x="549" y="4" width="150" height="92" rx="14" fill="#2e1065"/><text x="624" y="42" font-weight="700" fill="#fff">Inson saqlaydi</text><text x="624" y="68" fill="#ede9fe" font-size="16">audit yoziladi</text>
+        </g>
+        <g stroke="#7c3aed" stroke-width="3" marker-end="url(#a2)"><line x1="152" y1="50" x2="180" y2="50"/><line x1="335" y1="50" x2="363" y2="50"/><line x1="518" y1="50" x2="546" y2="50"/></g>
+        <path d="M258 98 V 124 H 160" stroke="#a78bfa" stroke-width="3" stroke-dasharray="8 6" fill="none" marker-end="url(#a2)"/>
+        <text x="0" y="130" font-size="18" fill="#2e1065" font-weight="700">Past sifatli rasm</text>
+        <text x="0" y="160" font-size="17" fill="#5f5b70">maydonlar bo'sh qoladi: "Qayta suratga oling yoki qo'lda to'ldiring".</text>
+        <text x="0" y="186" font-size="17" fill="#5f5b70">AI xatosi formani bloklamaydi — qo'lda kiritish doim mumkin.</text>
+      </svg>
+      <div class="grid g3" style="gap:16px; margin-top:20px">
+        <div class="stat" style="padding:20px 20px"><div class="num" style="font-size:46px">100%</div><div class="lbl" style="font-size:18px">CoA (sertifikat): 78/78 maydon, 10 fayl</div></div>
+        <div class="stat" style="padding:20px 20px"><div class="num" style="font-size:46px">92%</div><div class="lbl" style="font-size:18px">Etiketka fotosi: 48/52 maydon, 6 foto</div></div>
+        <div class="stat" style="padding:20px 20px"><div class="num" style="font-size:46px">≈$0.001</div><div class="lbl" style="font-size:18px">bir hujjat uchun (16 fayl — $0.0144)</div></div>
+      </div>
+      <p class="small muted" style="margin-top:16px"><strong style="color:var(--ink)">Kichik namunada o'lchangan:</strong> 16 fayl, qo'lda ishga tushirilgan sinov (2026-12-03, gemini-3.1-flash-lite). Etiketka natijasi promptni yaxshilash bilan 72% → 85% → 92% bo'lgan. Statistik kafolat emas.</p>
+    </div>
+    <div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="assets/06-reagent-ai.png" alt="Reaktiv formasi AI bilan to'ldirilgan"></div>
+      <p class="cap">Reaktiv formasi: AI to'ldirgan maydonlar belgilanadi, ishonchi past maydonlar "Tekshiring" bilan ajratiladi (test muhiti, AI javobi — mock).</p>
+    </div>
+  </div>
+  <p class="note">Manba: DECISIONS D-179…D-183, D-201; npm run ai:smoke hisobotlari (lokal, hujjat qiymatlari ulashilmaydi — faqat umumiy natijalar).</p>
+</section>
+
+<!-- 10. AI: OOS chat va RAG -->
+<section class="slide">
+  <div class="kicker">AI · OOS kopilot va bilim bazasi</div>
+  <h2>Tergovda ichki tajribani manbasi bilan topadi</h2>
+  <div class="split" style="grid-template-columns: 1fr 1.1fr">
+    <ul class="clean">
+      <li><strong>Ichki baza:</strong> tasdiqlangan protokollar, peak natijalari, ND, yopilgan OOS ishlari avtomatik indekslanadi.</li>
+      <li><strong>Gibrid qidiruv:</strong> vektor (pgvector) + matn qidiruvi, natijalar birlashtiriladi.</li>
+      <li><strong>Kompaniya izolyatsiyasi:</strong> har qidiruv faqat o'z kompaniyasi ichida; oqib chiqmasligi testlar bilan majburlangan.</li>
+      <li><strong>Har javobda manba</strong> ([S1]); ichki bazadan bo'lmagan bilim alohida belgilanadi. AI qaror chiqarmaydi — OOS ni lab boshlig'i yopadi.</li>
+      <li><strong>Ko'p tilli:</strong> interfeys uz / ru / en (har birida 1 608 kalit); qidiruv uch tilda sinalgan.</li>
+    </ul>
+    <div>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="assets/11-oos-chat.png" alt="OOS AI kopilot"></div>
+      <p class="cap">OOS ishi va AI kopilot javobi (test muhiti: AI javobi — mock, qidiruv — haqiqiy indeks).</p>
+    </div>
+  </div>
+  <p class="note">Manba: DECISIONS D-190…D-197; frontend/src/i18n/locales (kalitlar soni); scripts/rag-smoke.ts.</p>
+</section>
+
+<!-- 11. Xavfsizlik -->
+<section class="slide">
+  <div class="kicker">Xavfsizlik va multi-tenant</div>
+  <h2>Kompaniya ma'lumoti boshqa kompaniyaga o'tmaydi — testlar bilan tasdiqlangan</h2>
+  <div class="grid g3" style="gap:22px">
+    <div class="stat"><div class="num">152</div><div class="lbl">endpoint uchun izolyatsiya testi</div><div class="sub">B kompaniya A ning ma'lumotini ko'ra/o'zgartira olmaydi. Qolgan 28 tasi asoslangan istisno (login, o'z profili, super-admin).</div></div>
+    <div class="stat"><div class="num">179</div><div class="lbl">marshrut × ruxsatsiz rol → 403</div><div class="sub">Ruxsat manbai — serverdagi middleware; yangi marshrut testdan chetda qololmaydi.</div></div>
+    <div class="stat"><div class="num">1 tranzaksiya</div><div class="lbl">yozuv va audit birga</div><div class="sub">Audit yozilmasa, o'zgarish ham bekor bo'ladi (rollback testlari).</div></div>
+  </div>
+  <div class="grid g2" style="gap:22px; margin-top:24px">
+    <div class="card"><h3>Sessiyalar</h3><p>Access token 30 daqiqa; refresh token har safar almashtiriladi, qayta ishlatilsa sessiya bekor qilinadi. Bir foydalanuvchiga ko'pi bilan 3 ta sessiya. Parollar bcrypt bilan.</p></div>
+    <div class="card"><h3>Kod darajasidagi kafolatlar</h3><p>SQL faqat parametrlar bilan (interpolatsiya testi), loglarda parol/token/kalit yashiriladi (logger testi), ID va kiruvchi ma'lumot markaziy tekshiriladi.</p></div>
+  </div>
+  <p class="note">Manba: backend/tests/tenant-isolation.test.ts, role-matrix.test.ts, audit-atomicity.test.ts, source-safety.test.ts; LOYIHA §15; DECISIONS D-89, D-200, D-202.</p>
+</section>
+
+<!-- 12. Arxitektura -->
+<section class="slide">
+  <div class="kicker">Texnologiya va arxitektura</div>
+  <h2>Oddiy, ochiq stack; AI provayderi almashtiriladi</h2>
+  <svg viewBox="0 0 1424 560" width="1424" height="560" role="img" aria-label="Arxitektura diagrammasi" style="font-family:inherit">
+    <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#7c3aed"/></marker></defs>
+    <!-- Mijozlar -->
+    <g font-size="19" text-anchor="middle">
+      <rect x="0" y="40" width="300" height="150" rx="16" fill="#ede9fe"/>
+      <text x="150" y="88" font-weight="700" font-size="24" fill="#2e1065">Veb ilova</text>
+      <text x="150" y="122" fill="#5f5b70">React · TypeScript · Vite</text>
+      <text x="150" y="152" fill="#5f5b70">uz / ru / en</text>
+      <rect x="0" y="230" width="300" height="150" rx="16" fill="#ede9fe"/>
+      <text x="150" y="278" font-weight="700" font-size="24" fill="#2e1065">Telegram</text>
+      <text x="150" y="312" fill="#5f5b70">Mini App (shu ilova)</text>
+      <text x="150" y="342" fill="#5f5b70">bot xabarlari</text>
+    </g>
+    <!-- Backend -->
+    <g text-anchor="middle">
+      <rect x="440" y="20" width="520" height="520" rx="20" fill="#7c3aed"/>
+      <text x="700" y="70" font-weight="700" font-size="28" fill="#fff">Backend</text>
+      <text x="700" y="102" font-size="19" fill="#ede9fe">Node.js 24 · Express 5 · TypeScript · Zod</text>
+      <g font-size="18" fill="#2e1065">
+        <rect x="470" y="130" width="220" height="56" rx="10" fill="#f5f3ff"/><text x="580" y="164">REST API /api/v1</text>
+        <rect x="710" y="130" width="220" height="56" rx="10" fill="#f5f3ff"/><text x="820" y="164">Socket.IO (real vaqt)</text>
+        <rect x="470" y="202" width="460" height="56" rx="10" fill="#f5f3ff"/><text x="700" y="236">Rol va kompaniya himoyasi (har so'rovda)</text>
+        <rect x="470" y="274" width="460" height="56" rx="10" fill="#f5f3ff"/><text x="700" y="308">24 modul: namuna, protokol, reaktiv, OOS …</text>
+        <rect x="470" y="346" width="220" height="56" rx="10" fill="#f5f3ff"/><text x="580" y="380">Fon ishlari</text>
+        <rect x="710" y="346" width="220" height="56" rx="10" fill="#f5f3ff"/><text x="820" y="380">Telegram bot (grammy)</text>
+        <rect x="470" y="418" width="460" height="96" rx="10" fill="#2e1065"/>
+        <text x="700" y="452" fill="#fff" font-weight="700" font-size="20">AI qatlami: LlmProvider</text>
+        <text x="700" y="484" fill="#ddd6fe" font-size="17">sozlama bilan almashtiriladi · testda mock</text>
+      </g>
+    </g>
+    <!-- Ma'lumot va tashqi xizmatlar -->
+    <g font-size="19" text-anchor="middle">
+      <rect x="1104" y="20" width="320" height="150" rx="16" fill="#ede9fe"/>
+      <text x="1264" y="70" font-weight="700" font-size="24" fill="#2e1065">PostgreSQL 16</text>
+      <text x="1264" y="104" fill="#5f5b70">+ pgvector (bilim bazasi)</text>
+      <text x="1264" y="134" fill="#5f5b70">raw SQL, ORM yo'q</text>
+      <rect x="1104" y="200" width="320" height="110" rx="16" fill="#ede9fe"/>
+      <text x="1264" y="246" font-weight="700" font-size="24" fill="#2e1065">Cloudflare R2</text>
+      <text x="1264" y="280" fill="#5f5b70">fayllar (protokol, pasport)</text>
+      <rect x="1104" y="340" width="320" height="200" rx="16" fill="#fff" stroke="#c4b5fd" stroke-width="2"/>
+      <text x="1264" y="386" font-weight="700" font-size="24" fill="#2e1065">AI provayderlar</text>
+      <text x="1264" y="422" fill="#5f5b70">Gemini</text>
+      <text x="1264" y="452" fill="#5f5b70">OpenAI</text>
+      <text x="1264" y="482" fill="#5f5b70">embedding provayderi</text>
+      <text x="1264" y="514" fill="#5f5b70" font-size="16">(provayderdan mustaqil interfeys)</text>
+    </g>
+    <g stroke="#7c3aed" stroke-width="3" fill="none" marker-start="url(#a3)" marker-end="url(#a3)">
+      <line x1="304" y1="115" x2="436" y2="160"/>
+      <line x1="304" y1="305" x2="436" y2="320"/>
+      <line x1="964" y1="95" x2="1100" y2="95"/>
+      <line x1="964" y1="255" x2="1100" y2="255"/>
+      <line x1="934" y1="466" x2="1100" y2="440"/>
+    </g>
+  </svg>
+  <p class="note">Docker shart emas: hammasi .env orqali, <code>npm run build</code> + <code>npm start</code>. Manba: CLAUDE.md "Stack", LOYIHA §16, DECISIONS D-190, D-201.</p>
+</section>
+
+<!-- 13. Sifat -->
+<section class="slide">
+  <div class="kicker">Sifat</div>
+  <h2>Har o'zgarish avtomatik testlardan o'tmasdan qabul qilinmaydi</h2>
+  <div class="grid g4" style="gap:22px">
+    <div class="stat"><div class="num">999</div><div class="lbl">backend test</div><div class="sub">62 fayl · haqiqiy PostgreSQL bilan</div></div>
+    <div class="stat"><div class="num">519</div><div class="lbl">frontend test</div><div class="sub">88 fayl</div></div>
+    <div class="stat"><div class="num">19</div><div class="lbl">E2E ssenariy (Playwright)</div><div class="sub">10 fayl · desktop va Telegram-mobil o'lcham</div></div>
+    <div class="stat"><div class="num">1 537</div><div class="lbl">jami avtomatik test</div><div class="sub">2026-12-03 holati, hammasi o'tgan</div></div>
+  </div>
+  <div class="grid g2" style="gap:22px; margin-top:26px">
+    <div class="card">
+      <h3>CI (GitHub Actions)</h3>
+      <p>Har PR da ikki bosqich: <strong>check</strong> (lint, typecheck, testlar, build; PostgreSQL 16 + pgvector) va <strong>e2e</strong> (brauzerda to'liq oqim). <code>main</code> ga faqat ikkalasi yashil bo'lsa qo'shiladi.</p>
+    </div>
+    <div class="card">
+      <h3>Spetsifikatsiya nazorati</h3>
+      <p>SPEC_CHECKLIST: <strong>682</strong> talab — <strong>641</strong> bajarilgan (kod + test), <strong>39</strong> qisman, <strong>2</strong> ochiq (ixtiyoriy Dockerfile va hosting qatori). Har qarorga D-raqam yoziladi.</p>
+    </div>
+  </div>
+  <p class="note">Manba: <code>npm run check</code> natijasi va <code>playwright test --list</code> (2026-12-03), .github/workflows/ci.yml, docs/spec/SPEC_CHECKLIST.md (npm run checklist:stats).</p>
+</section>
+
+<!-- 14. Telegram / mobil -->
+<section class="slide">
+  <div class="kicker">Telegram va mobil</div>
+  <h2>Laboratoriya telefonda: bot va Mini App</h2>
+  <div class="grid" style="grid-template-columns: 1fr 250px 250px 250px; gap: 34px; align-items:start">
+    <ul class="clean tight">
+      <li><strong>Bot:</strong> akkauntni ulash, xabarnomalar, <code>/status</code>, <code>/unlink</code>; xabarlarda tezkor tugmalar.</li>
+      <li><strong>Mini App:</strong> o'sha React ilova Telegram ichida ochiladi; kirish Telegram imzosi (HMAC) bilan tekshiriladi.</li>
+      <li><strong>Mobil ko'rinish:</strong> jadvallar kartalarga aylanadi; asosiy oqim mobilda E2E test qilingan.</li>
+    </ul>
+    <div><div class="phone"><img src="assets/15-mobile-home.png" alt="Mobil bosh sahifa"></div><p class="cap">Kimyogar bosh sahifasi</p></div>
+    <div><div class="phone"><img src="assets/15b-mobile-samples.png" alt="Mobil namunalar"></div><p class="cap">Biriktirilgan namunalar</p></div>
+    <div><div class="phone"><img src="assets/15c-mobile-sample.png" alt="Mobil namuna sahifasi"></div><p class="cap">Namuna va tarix</p></div>
+  </div>
+  <p class="note">Skrinshotlar Telegram WebApp o'lchamida (390×844) brauzerda olingan. Manba: LOYIHA §13, DECISIONS D-166, e2e/tests/mobile.spec.ts.</p>
+</section>
+
+<!-- 15. Holat va yo'l xaritasi -->
+<section class="slide">
+  <div class="kicker">Mahsulot holati va yo'l xaritasi</div>
+  <h2>Kod tayyor va testlangan. Production'ga hali chiqarilmagan.</h2>
+  <div class="grid g3" style="gap:24px">
+    <div class="card soft">
+      <h3>Tayyor</h3>
+      <ul class="clean small">
+        <li>Asosiy LIMS oqimi, rollar, audit, Telegram, analitika</li>
+        <li>Apparatlar, ND, reaktiv avto-sarfi</li>
+        <li>AI: hujjatdan to'ldirish, OOS kopilot, bilim bazasi</li>
+        <li>E2E testlar, xavfsizlik va izolyatsiya auditi</li>
+      </ul>
+    </div>
+    <div class="card" style="border-color:#c4b5fd">
+      <h3>Navbatdagi qadam</h3>
+      <ul class="clean small">
+        <li><strong>Deploy:</strong> server zaxirasi, pgvector o'rnatish, migratsiyalar, AI kalitlari (DEPLOY_CHECKLIST tayyor; deploy hozir o'chiq)</li>
+        <li><strong>Pilot</strong> laboratoriya bilan haqiqiy ishda sinash</li>
+        <li>Eski tizim ma'lumotlarini ko'chirish (ETL skriptlari tayyor)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Keyingi bosqichlar</h3>
+      <ul class="clean small">
+        <li><strong>1C integratsiyasi (P15)</strong> — rejada; repoda spetsifikatsiyasi hali yozilmagan</li>
+        <li>Qisman bajarilgan 39 talabni yopish</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ph" style="margin-top:26px"><b>[Shu yerga to'ldiriladi:</b> deploy va pilot sanalari, pilot laboratoriya(lar) nomi va muvaffaqiyat mezonlari<b>]</b></div>
+  <p class="note">Manba: docs/spec/SPEC_CHECKLIST.md (fazalar), docs/ops/DEPLOY_CHECKLIST.md, scripts/etl.</p>
+</section>
+
+<!-- 16. Biznes model -->
+<section class="slide">
+  <div class="kicker">Biznes model va narx</div>
+  <h2>Biznes model</h2>
+  <p class="lead" style="margin-bottom:30px">Mahsulot SaaS sifatida qurilgan: bitta platforma ko'p kompaniyaga xizmat qiladi, AI kompaniya bo'yicha yoqiladi va kunlik limit bilan cheklanadi. Tijorat shartlari repoda yo'q.</p>
+  <div class="grid g2" style="gap:24px">
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> narx modeli — obuna (kompaniya / foydalanuvchi / laboratoriya bo'yicha), tariflar va ularga kiruvchi modullar<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> AI qismi narxi (alohida tarif yoki kiritilgan), joriy etish va o'qitish xizmati narxi<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> bir mijozga xarajat (hosting, AI, qo'llab-quvvatlash) va yalpi marja hisobi<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> sotuv kanali va sotuv sikli uzunligi<b>]</b></div>
+  </div>
+</section>
+
+<!-- 17. Bozor va mijozlar -->
+<section class="slide">
+  <div class="kicker">Bozor va mijozlar</div>
+  <h2>Bozor, mijozlar va pilotlar</h2>
+  <div class="grid g2" style="gap:24px">
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> maqsadli bozor — farmatsevtika laboratoriyalari va zavodlari soni (mamlakat / mintaqa), manbasi bilan<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> bozor hajmi hisobi (TAM / SAM / SOM) va hisoblash usuli<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> raqobatchilar va ulardan farq<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> mijozlar, pilotlar, niyat xatlari (LOI) — faqat tasdiqlangan faktlar<b>]</b></div>
+  </div>
+  <p class="note">Bu slayddagi ma'lumotlar repoda yo'q; raqam yoki da'vo qo'shilmagan.</p>
+</section>
+
+<!-- 18. Jamoa, investitsiya, aloqa -->
+<section class="slide">
+  <div class="kicker">Jamoa va investitsiya</div>
+  <h2>Jamoa, investitsiya so'rovi va aloqa</h2>
+  <div class="grid g3" style="gap:24px">
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> jamoa a'zolari, rollari va tegishli tajribasi<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> so'ralayotgan investitsiya summasi va shartlari<b>]</b></div>
+    <div class="ph"><b>[Shu yerga to'ldiriladi:</b> mablag' qayerga sarflanadi (deploy va pilot, sotuv, jamoa, 1C integratsiyasi) va muddatlar<b>]</b></div>
+  </div>
+  <div style="margin-top:auto; display:flex; align-items:center; gap:36px; padding:34px 40px; border-radius:20px; background:linear-gradient(135deg,#4c1d95,#7c3aed); color:#fff">
+    <svg viewBox="0 0 100 100" width="88" height="88" aria-hidden="true">
+      <path d="M24.4 46.2 44.8 57.6v22.9L24.4 92 4.1 80.5V57.6z" fill="#fff" fill-opacity=".35"/>
+      <path d="M75.5 30.9 95.7 42.3v23L75.5 76.7 55.2 65.3v-23z" fill="#fff" fill-opacity=".6"/>
+      <path d="M52.5 7.9 80.6 23.2v30.6L52.5 69.1 24.5 53.8V23.2z" fill="#fff"/>
+    </svg>
+    <div>
+      <p style="font-size:38px;font-weight:750">Rahmat</p>
+      <p style="font-size:24px;color:rgba(255,255,255,.85)">[Shu yerga to'ldiriladi: aloqa — ism, telefon, email, veb-sayt]</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<nav class="controls" aria-label="Slaydlar">
+  <button id="prev" aria-label="Oldingi slayd">‹</button>
+  <span class="counter" id="counter">1 / 1</span>
+  <button id="next" aria-label="Keyingi slayd">›</button>
+</nav>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  slides.forEach(function (el, k) { el.setAttribute('data-n', (k + 1) + ' / ' + total); });
+  var i = 0;
+  var counter = document.getElementById('counter');
+  var progress = document.getElementById('progress');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1600, (window.innerHeight - 70) / 900);
+    document.documentElement.style.setProperty('--scale', Math.max(s, 0.1).toFixed(4));
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach(function (el, k) { el.classList.toggle('active', k === i); });
+    counter.textContent = (i + 1) + ' / ' + total;
+    progress.style.width = ((i + 1) / total * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === total - 1;
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  }
+  prev.addEventListener('click', function (e) { e.stopPropagation(); show(i - 1); });
+  next.addEventListener('click', function (e) { e.stopPropagation(); show(i + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(total - 1);
+  });
+  // Bosish: chap chorakda — orqaga, qolgan joyda — oldinga
+  document.getElementById('deck').addEventListener('click', function (e) {
+    if (window.getSelection && String(window.getSelection())) return;
+    if (e.clientX < window.innerWidth * 0.25) show(i - 1); else show(i + 1);
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  var start = parseInt((location.hash || '').slice(1), 10);
+  show(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
