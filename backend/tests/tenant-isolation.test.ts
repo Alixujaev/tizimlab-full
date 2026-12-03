@@ -115,7 +115,8 @@ const EXEMPT: Record<string, string> = {
   'POST /api/v1/companies/:id/activate': 'faqat super_admin',
   'POST /api/v1/companies/:id/deactivate': 'faqat super_admin',
   'PATCH /api/v1/companies/:id/ai': 'faqat super_admin',
-  'POST /api/v1/temperature/readings/ingest': 'qurilma API kaliti bilan (sensor kalitiga bog‘langan, token yo‘q)',
+  'POST /api/v1/temperature/readings/ingest':
+    'qurilma API kaliti bilan (sensor kalitiga bog‘langan, token yo‘q)',
   'POST /api/v1/telegram/link-token': 'o‘z Telegram bog‘lanishi',
   'GET /api/v1/telegram/status': 'o‘z Telegram holati',
   'POST /api/v1/telegram/unlink': 'o‘z Telegram bog‘lanishi',
@@ -449,9 +450,10 @@ describeDb('R-TENANT-13: kompaniyalararo izolyatsiya (barcha tenant endpointlari
         tokens[`${key}${sfx}`] = (await loginAs(app, users[`${key}${sfx}`]!)).accessToken;
       }
     }
-    await query(`UPDATE users SET full_name = 'Xodim ' || role || ' ${MARKER}' WHERE company_id = $1`, [
-      a.id,
-    ]);
+    await query(
+      `UPDATE users SET full_name = 'Xodim ' || role || ' ${MARKER}' WHERE company_id = $1`,
+      [a.id],
+    );
     const A = (who: string) => ({ Authorization: `Bearer ${tokens[`${who}A`]}` });
     const one = async <T = string>(sql: string, params: unknown[]): Promise<T> =>
       (await query<{ id: T }>(sql, params)).rows[0]!.id;
@@ -475,7 +477,9 @@ describeDb('R-TENANT-13: kompaniyalararo izolyatsiya (barcha tenant endpointlari
       .set(A('director'))
       .expect(200);
     await seedPeaks(a, seed.protocol, seed.peakFile, [{ name: `Pik ${MARKER}`, rt: 1.2 }], 'draft');
-    seed.peakResult = await one(`SELECT id FROM peak_results WHERE company_id = $1 LIMIT 1`, [a.id]);
+    seed.peakResult = await one(`SELECT id FROM peak_results WHERE company_id = $1 LIMIT 1`, [
+      a.id,
+    ]);
 
     seed.reagentItem = await one(
       `INSERT INTO reagent_items (company_id, name, name_key, unit_family)
@@ -524,8 +528,7 @@ describeDb('R-TENANT-13: kompaniyalararo izolyatsiya (barcha tenant endpointlari
         checkpoints: [{ intervalTag: '3M', dueDate: '2027-01-01', assignedTo: seed.chemist }],
       })
       .expect(201);
-    // stability controller javobni `{ data }` ga o'ramaydi (mavjud xatti-harakat)
-    const sd = study.body.data ?? study.body;
+    const sd = study.body.data;
     seed.study = sd.id as string;
     seed.checkpoint = sd.checkpoints[0].id as string;
 
@@ -655,7 +658,8 @@ describeDb('R-TENANT-13: kompaniyalararo izolyatsiya (barcha tenant endpointlari
       if (c.kind === 'deny' && r.method === 'GET' && c.control !== false) {
         const res = await call(r, c, 'A');
         checked++;
-        if (res.status < 200 || res.status >= 300) failures.push(`${routeKey(r)}: ${describeRes(res)}`);
+        if (res.status < 200 || res.status >= 300)
+          failures.push(`${routeKey(r)}: ${describeRes(res)}`);
       }
     }
     expect(failures).toEqual([]);
@@ -752,7 +756,7 @@ describeDb('D-12: body’dagi boshqa kompaniya havolalari rad etiladi', () => {
         checkpoints: [{ intervalTag: '3M', dueDate: '2027-01-01', assignedTo: users.chemistB!.id }],
       })
       .expect(201);
-    const okData = ok.body.data ?? ok.body;
+    const okData = ok.body.data;
     const studyId = okData.id as string;
     const cpId = okData.checkpoints[0].id as string;
 
@@ -785,5 +789,135 @@ describeDb('D-12: body’dagi boshqa kompaniya havolalari rad etiladi', () => {
       [reagentB],
     );
     expect(rows[0]!.n).toBe('0');
+  });
+
+  /** B o'z resursi + A ning id'si — har body havolasi kompaniyaga tekshiriladi (P22 auditi). */
+  describe('B o‘z resursiga A havolasini bog‘lay olmaydi', () => {
+    let a: { equipment: string; nd: string; sensor: string; reagentItem: string; sample: string };
+    let bSample = '';
+    let bProtocol = '';
+    let bNd = '';
+
+    beforeAll(async () => {
+      const aCompany = (
+        await query<{ company_id: string }>(`SELECT company_id FROM users WHERE id = $1`, [
+          users.chemistA!.id,
+        ])
+      ).rows[0]!.company_id;
+      const bCompany = (
+        await query<{ company_id: string }>(`SELECT company_id FROM users WHERE id = $1`, [
+          users.chemistB!.id,
+        ])
+      ).rows[0]!.company_id;
+      const one = async (sql: string, params: unknown[]) =>
+        (await query<{ id: string }>(sql, params)).rows[0]!.id;
+      a = {
+        equipment: await one(
+          `INSERT INTO equipment (company_id, name, category) VALUES ($1, 'A apparat', 'HPLC') RETURNING id`,
+          [aCompany],
+        ),
+        nd: await one(
+          `INSERT INTO normative_documents (company_id, code, name, status, approved_at)
+           VALUES ($1, 'ND-A', 'A ND', 'approved', now()) RETURNING id`,
+          [aCompany],
+        ),
+        sensor: await one(
+          `INSERT INTO sensor_configs (company_id, sensor_id, location_name, temp_min, temp_max)
+           VALUES ($1, 'A-S1', 'A xona', 15, 25) RETURNING id`,
+          [aCompany],
+        ),
+        reagentItem: await one(
+          `INSERT INTO reagent_items (company_id, name, name_key, unit_family)
+           VALUES ($1, 'A katalog', 'a katalog', 'volume') RETURNING id`,
+          [aCompany],
+        ),
+        sample: await one(`SELECT sample_id AS id FROM protocols WHERE id = $1`, [protocolA]),
+      };
+      bNd = await one(
+        `INSERT INTO normative_documents (company_id, code, name, status) VALUES ($1, 'ND-B', 'B ND', 'draft') RETURNING id`,
+        [bCompany],
+      );
+      // B: biriktirilgan namuna, asosiy fayli yuklangan qoralama protokol
+      const s = await request(app)
+        .post('/api/v1/samples')
+        .set({ Authorization: `Bearer ${tokens.kontrolyorB}` })
+        .send({ type: 'raw_material', substanceName: 'B namuna' })
+        .expect(201);
+      bSample = s.body.data.id as string;
+      await request(app)
+        .post(`/api/v1/samples/${bSample}/assign`)
+        .set(authB())
+        .send({ chemistId: users.chemistB!.id })
+        .expect(200);
+      const list = await request(app)
+        .get(`/api/v1/protocols/sample/${bSample}`)
+        .set({ Authorization: `Bearer ${tokens.chemistB}` });
+      bProtocol = list.body.data[0].id as string;
+      await request(app)
+        .post(`/api/v1/protocols/${bProtocol}/file`)
+        .set({ Authorization: `Bearer ${tokens.chemistB}` })
+        .attach('file', textPdf('B protokol'), 'p.pdf')
+        .expect(200);
+    });
+
+    const chemistB = () => ({ Authorization: `Bearer ${tokens.chemistB}` });
+
+    it('namuna: boshqa kompaniya kimyogariga biriktirib bo‘lmaydi', async () => {
+      const s = await request(app)
+        .post('/api/v1/samples')
+        .set({ Authorization: `Bearer ${tokens.kontrolyorB}` })
+        .send({ type: 'raw_material', substanceName: 'B namuna 2' })
+        .expect(201);
+      const res = await request(app)
+        .post(`/api/v1/samples/${s.body.data.id}/assign`)
+        .set(authB())
+        .send({ chemistId: users.chemistA!.id });
+      expect(res.status).toBe(404);
+    });
+
+    for (const field of ['equipmentId', 'ndId', 'sensorConfigId'] as const) {
+      it(`protokol yuborish: A ning ${field} si → 404, protokol qoralama qoladi`, async () => {
+        const value = { equipmentId: a.equipment, ndId: a.nd, sensorConfigId: a.sensor }[field];
+        const res = await request(app)
+          .post(`/api/v1/protocols/${bProtocol}/submit`)
+          .set(chemistB())
+          .send({ analysisDate: '2026-03-10', [field]: value });
+        expect(res.status).toBe(404);
+        const { rows } = await query<{ status: string }>(
+          `SELECT status FROM protocols WHERE id = $1`,
+          [bProtocol],
+        );
+        expect(rows[0]!.status).toBe('draft');
+      });
+    }
+
+    it('OOS: B namunasiga A protokoli bog‘lanmaydi', async () => {
+      const res = await request(app)
+        .post('/api/v1/oos')
+        .set(authB())
+        .send({
+          sampleId: bSample,
+          protocolId: protocolA,
+          testName: 'Assay',
+          resultValue: '90',
+          specLimit: '98–102',
+        });
+      expect(res.status).toBe(404);
+    });
+
+    it('ND: B ND siga A kimyogari/apparati va A katalog reaktivi bog‘lanmaydi', async () => {
+      for (const body of [{ chemistId: users.chemistA!.id }, { equipmentId: a.equipment }]) {
+        const res = await request(app).put(`/api/v1/nd/${bNd}`).set(authB()).send(body);
+        expect(res.status, JSON.stringify(body)).toBe(404);
+      }
+      const req = await request(app).post(`/api/v1/nd/${bNd}/requirements`).set(authB()).send({
+        kind: 'reagent',
+        methodName: 'Usul',
+        reagentItemId: a.reagentItem,
+        quantityPerAnalysis: 1,
+        unit: 'ml',
+      });
+      expect(req.status).toBe(404);
+    });
   });
 });

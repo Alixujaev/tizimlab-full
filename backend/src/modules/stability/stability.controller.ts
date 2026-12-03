@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
-import { UnauthorizedError } from '../../utils/errors.js';
+import { NotFoundError, UnauthorizedError } from '../../utils/errors.js';
+import { sendOk, sendPaginated } from '../../utils/http.js';
 import type {
   AddParameterInput,
   CompleteCheckpointInput,
@@ -19,16 +20,16 @@ export function createStabilityController() {
       if (!companyId) throw new UnauthorizedError();
       const result = await stabilityService.listStudies(
         companyId,
-        req.query as unknown as ListStudiesQuery,
+        req.validated.query as ListStudiesQuery,
       );
-      res.json(result);
+      sendPaginated(res, result.items, result.meta);
     },
 
     async getStudyById(req: Request, res: Response): Promise<void> {
       const companyId = req.auth?.companyId;
       if (!companyId) throw new UnauthorizedError();
       const result = await stabilityService.getStudyById(companyId, req.params.id as string);
-      res.json(result);
+      sendOk(res, result);
     },
 
     async getStudyBySampleId(req: Request, res: Response): Promise<void> {
@@ -38,11 +39,8 @@ export function createStabilityController() {
         companyId,
         req.params.sampleId as string,
       );
-      if (!result) {
-        res.status(404).json({ message: 'Namunaga tegishli faol stabilizatsiya tekshiruvi topilmadi' });
-        return;
-      }
-      res.json(result);
+      if (!result) throw new NotFoundError('Namunaga tegishli faol stabilizatsiya tekshiruvi topilmadi');
+      sendOk(res, result);
     },
 
     async createStudy(req: Request, res: Response): Promise<void> {
@@ -51,9 +49,9 @@ export function createStabilityController() {
       const result = await stabilityService.createStudy(
         auth.companyId,
         auth.userId,
-        req.body as CreateStudyInput,
+        req.validated.body as CreateStudyInput,
       );
-      res.status(201).json(result);
+      sendOk(res, result, 201);
     },
 
     async listCheckpoints(req: Request, res: Response): Promise<void> {
@@ -61,16 +59,16 @@ export function createStabilityController() {
       if (!companyId) throw new UnauthorizedError();
       const result = await stabilityService.listCheckpoints(
         companyId,
-        req.query as unknown as ListCheckpointsQuery,
+        req.validated.query as ListCheckpointsQuery,
       );
-      res.json(result);
+      sendOk(res, result);
     },
 
     async getCheckpointById(req: Request, res: Response): Promise<void> {
       const companyId = req.auth?.companyId;
       if (!companyId) throw new UnauthorizedError();
       const result = await stabilityService.getCheckpointById(companyId, req.params.id as string);
-      res.json(result);
+      sendOk(res, result);
     },
 
     async createCheckpoint(req: Request, res: Response): Promise<void> {
@@ -80,9 +78,9 @@ export function createStabilityController() {
         auth.companyId,
         req.params.id as string,
         auth.userId,
-        req.body as CreateCheckpointInput,
+        req.validated.body as CreateCheckpointInput,
       );
-      res.status(201).json(result);
+      sendOk(res, result, 201);
     },
 
     async updateCheckpoint(req: Request, res: Response): Promise<void> {
@@ -91,9 +89,9 @@ export function createStabilityController() {
       const result = await stabilityService.updateCheckpoint(
         companyId,
         req.params.id as string,
-        req.body as UpdateCheckpointInput,
+        req.validated.body as UpdateCheckpointInput,
       );
-      res.json(result);
+      sendOk(res, result);
     },
 
     async deleteCheckpoint(req: Request, res: Response): Promise<void> {
@@ -110,9 +108,9 @@ export function createStabilityController() {
         auth.companyId,
         req.params.id as string,
         auth.userId,
-        req.body as AddParameterInput,
+        req.validated.body as AddParameterInput,
       );
-      res.status(201).json(result);
+      sendOk(res, result, 201);
     },
 
     async removeParameter(req: Request, res: Response): Promise<void> {
@@ -133,22 +131,22 @@ export function createStabilityController() {
         auth.companyId,
         req.params.id as string,
         { userId: auth.userId, role: auth.role },
-        req.body as RecordResultsInput,
+        req.validated.body as RecordResultsInput,
       );
-      res.json(result);
+      sendOk(res, result);
     },
 
     async completeCheckpoint(req: Request, res: Response): Promise<void> {
       const auth = req.auth;
       if (!auth?.companyId || !auth?.userId) throw new UnauthorizedError();
-      const body = req.body as CompleteCheckpointInput;
+      const body = req.validated.body as CompleteCheckpointInput;
       const result = await stabilityService.completeCheckpoint(
         auth.companyId,
         req.params.id as string,
         { userId: auth.userId, role: auth.role },
         body?.notes,
       );
-      res.json(result);
+      sendOk(res, result);
     },
   };
 }

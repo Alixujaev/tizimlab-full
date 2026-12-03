@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { query, withTransaction } from '../../config/database.js';
-import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from '../../utils/errors.js';
+import {
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+} from '../../utils/errors.js';
 import { toOffset, type PaginatedResult } from '../../utils/pagination.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import { writeAudit } from '../audit/audit.service.js';
@@ -103,51 +108,53 @@ export async function createSensorConfig(
   companyId: string,
   input: CreateSensorConfigInput,
 ): Promise<SensorConfigDto> {
-  const existing = await query<SensorConfigRow>(
-    `SELECT id FROM sensor_configs WHERE company_id = $1 AND sensor_id = $2`,
-    [companyId, input.sensorId],
-  );
-  if (existing.rows.length > 0) {
-    throw new ConflictError(`'${input.sensorId}' identifikatorli sensor allaqachon mavjud`);
-  }
+  return withTransaction(async (tx) => {
+    const existing = await tx.query<SensorConfigRow>(
+      `SELECT id FROM sensor_configs WHERE company_id = $1 AND sensor_id = $2`,
+      [companyId, input.sensorId],
+    );
+    if (existing.rows.length > 0) {
+      throw new ConflictError(`'${input.sensorId}' identifikatorli sensor allaqachon mavjud`);
+    }
 
-  const hashedApiKey = input.apiKey ? hashApiKey(input.apiKey) : null;
+    const hashedApiKey = input.apiKey ? hashApiKey(input.apiKey) : null;
 
-  const { rows } = await query<SensorConfigRow>(
-    `INSERT INTO sensor_configs (
-      company_id, sensor_id, location_name, temp_min, temp_max, humidity_min, humidity_max, is_active, api_key
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-    RETURNING *`,
-    [
+    const { rows } = await tx.query<SensorConfigRow>(
+      `INSERT INTO sensor_configs (
+        company_id, sensor_id, location_name, temp_min, temp_max, humidity_min, humidity_max, is_active, api_key
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING *`,
+      [
+        companyId,
+        input.sensorId,
+        input.locationName,
+        input.tempMin,
+        input.tempMax,
+        input.humidityMin ?? null,
+        input.humidityMax ?? null,
+        input.isActive ?? true,
+        hashedApiKey,
+      ],
+    );
+
+    await writeAudit(tx, {
+      tableName: 'sensor_configs',
+      recordId: rows[0]!.id,
+      action: 'create',
       companyId,
-      input.sensorId,
-      input.locationName,
-      input.tempMin,
-      input.tempMax,
-      input.humidityMin ?? null,
-      input.humidityMax ?? null,
-      input.isActive ?? true,
-      hashedApiKey,
-    ],
-  );
+      newValues: {
+        sensorId: input.sensorId,
+        locationName: input.locationName,
+        tempMin: input.tempMin,
+        tempMax: input.tempMax,
+        humidityMin: input.humidityMin ?? null,
+        humidityMax: input.humidityMax ?? null,
+        isActive: input.isActive ?? true,
+      },
+    });
 
-  await writeAudit(undefined, {
-    tableName: 'sensor_configs',
-    recordId: rows[0]!.id,
-    action: 'create',
-    companyId,
-    newValues: {
-      sensorId: input.sensorId,
-      locationName: input.locationName,
-      tempMin: input.tempMin,
-      tempMax: input.tempMax,
-      humidityMin: input.humidityMin ?? null,
-      humidityMax: input.humidityMax ?? null,
-      isActive: input.isActive ?? true,
-    },
+    return toSensorConfigDto(rows[0]!);
   });
-
-  return toSensorConfigDto(rows[0]!);
 }
 
 export async function updateSensorConfig(
@@ -155,142 +162,149 @@ export async function updateSensorConfig(
   id: string,
   input: UpdateSensorConfigInput,
 ): Promise<SensorConfigDto> {
-  const existing = await query<SensorConfigRow>(
-    `SELECT * FROM sensor_configs WHERE id = $1 AND company_id = $2`,
-    [id, companyId],
-  );
-  if (!existing.rows[0]) {
-    throw new NotFoundError('Sensor konfiguratsiyasi topilmadi');
-  }
-
-  const current = existing.rows[0];
-  if (input.sensorId && input.sensorId !== current.sensor_id) {
-    const duplicate = await query<SensorConfigRow>(
-      `SELECT id FROM sensor_configs WHERE company_id = $1 AND sensor_id = $2 AND id <> $3`,
-      [companyId, input.sensorId, id],
+  return withTransaction(async (tx) => {
+    const existing = await tx.query<SensorConfigRow>(
+      `SELECT * FROM sensor_configs WHERE id = $1 AND company_id = $2`,
+      [id, companyId],
     );
-    if (duplicate.rows.length > 0) {
-      throw new ConflictError(`'${input.sensorId}' identifikatorli sensor allaqachon mavjud`);
+    if (!existing.rows[0]) {
+      throw new NotFoundError('Sensor konfiguratsiyasi topilmadi');
     }
-  }
 
-  const newTempMin = input.tempMin ?? Number(current.temp_min);
-  const newTempMax = input.tempMax ?? Number(current.temp_max);
-  if (newTempMin >= newTempMax) {
-    throw new ValidationError('Minimal harorat maksimal haroratdan kichik bo‘lishi shart');
-  }
-
-  const newHumidityMin =
-    input.humidityMin !== undefined
-      ? input.humidityMin
-      : current.humidity_min != null
-        ? Number(current.humidity_min)
-        : null;
-  const newHumidityMax =
-    input.humidityMax !== undefined
-      ? input.humidityMax
-      : current.humidity_max != null
-        ? Number(current.humidity_max)
-        : null;
-
-  if (newHumidityMin != null && newHumidityMax != null && newHumidityMin >= newHumidityMax) {
-    throw new ValidationError('Minimal namlik maksimal namlikdan kichik bo‘lishi shart');
-  }
-
-  let hashedApiKey: string | null = null;
-  if (input.apiKey !== undefined) {
-    if (input.apiKey === null || input.apiKey.trim() === '') {
-      hashedApiKey = null;
-    } else {
-      hashedApiKey = input.apiKey === current.api_key ? current.api_key : hashApiKey(input.apiKey);
+    const current = existing.rows[0];
+    if (input.sensorId && input.sensorId !== current.sensor_id) {
+      const duplicate = await tx.query<SensorConfigRow>(
+        `SELECT id FROM sensor_configs WHERE company_id = $1 AND sensor_id = $2 AND id <> $3`,
+        [companyId, input.sensorId, id],
+      );
+      if (duplicate.rows.length > 0) {
+        throw new ConflictError(`'${input.sensorId}' identifikatorli sensor allaqachon mavjud`);
+      }
     }
-  }
 
-  const { rows } = await query<SensorConfigRow>(
-    `UPDATE sensor_configs SET
-      sensor_id = COALESCE($3, sensor_id),
-      location_name = COALESCE($4, location_name),
-      temp_min = $5,
-      temp_max = $6,
-      humidity_min = $7,
-      humidity_max = $8,
-      is_active = COALESCE($9, is_active),
-      api_key = CASE WHEN $10::boolean THEN $11 ELSE api_key END
-    WHERE id = $1 AND company_id = $2
-    RETURNING *`,
-    [
-      id,
+    const newTempMin = input.tempMin ?? Number(current.temp_min);
+    const newTempMax = input.tempMax ?? Number(current.temp_max);
+    if (newTempMin >= newTempMax) {
+      throw new ValidationError('Minimal harorat maksimal haroratdan kichik bo‘lishi shart');
+    }
+
+    const newHumidityMin =
+      input.humidityMin !== undefined
+        ? input.humidityMin
+        : current.humidity_min != null
+          ? Number(current.humidity_min)
+          : null;
+    const newHumidityMax =
+      input.humidityMax !== undefined
+        ? input.humidityMax
+        : current.humidity_max != null
+          ? Number(current.humidity_max)
+          : null;
+
+    if (newHumidityMin != null && newHumidityMax != null && newHumidityMin >= newHumidityMax) {
+      throw new ValidationError('Minimal namlik maksimal namlikdan kichik bo‘lishi shart');
+    }
+
+    let hashedApiKey: string | null = null;
+    if (input.apiKey !== undefined) {
+      if (input.apiKey === null || input.apiKey.trim() === '') {
+        hashedApiKey = null;
+      } else {
+        hashedApiKey =
+          input.apiKey === current.api_key ? current.api_key : hashApiKey(input.apiKey);
+      }
+    }
+
+    const { rows } = await tx.query<SensorConfigRow>(
+      `UPDATE sensor_configs SET
+        sensor_id = COALESCE($3, sensor_id),
+        location_name = COALESCE($4, location_name),
+        temp_min = $5,
+        temp_max = $6,
+        humidity_min = $7,
+        humidity_max = $8,
+        is_active = COALESCE($9, is_active),
+        api_key = CASE WHEN $10::boolean THEN $11 ELSE api_key END
+      WHERE id = $1 AND company_id = $2
+      RETURNING *`,
+      [
+        id,
+        companyId,
+        input.sensorId ?? null,
+        input.locationName ?? null,
+        newTempMin,
+        newTempMax,
+        newHumidityMin,
+        newHumidityMax,
+        input.isActive ?? null,
+        input.apiKey !== undefined,
+        hashedApiKey,
+      ],
+    );
+
+    await writeAudit(tx, {
+      tableName: 'sensor_configs',
+      recordId: id,
+      action: 'update',
       companyId,
-      input.sensorId ?? null,
-      input.locationName ?? null,
-      newTempMin,
-      newTempMax,
-      newHumidityMin,
-      newHumidityMax,
-      input.isActive ?? null,
-      input.apiKey !== undefined,
-      hashedApiKey,
-    ],
-  );
+      oldValues: {
+        sensorId: existing.rows[0]!.sensor_id,
+        locationName: existing.rows[0]!.location_name,
+        tempMin: Number(existing.rows[0]!.temp_min),
+        tempMax: Number(existing.rows[0]!.temp_max),
+        humidityMin:
+          existing.rows[0]!.humidity_min != null ? Number(existing.rows[0]!.humidity_min) : null,
+        humidityMax:
+          existing.rows[0]!.humidity_max != null ? Number(existing.rows[0]!.humidity_max) : null,
+        isActive: existing.rows[0]!.is_active,
+      },
+      newValues: {
+        sensorId: rows[0]!.sensor_id,
+        locationName: rows[0]!.location_name,
+        tempMin: Number(rows[0]!.temp_min),
+        tempMax: Number(rows[0]!.temp_max),
+        humidityMin: rows[0]!.humidity_min != null ? Number(rows[0]!.humidity_min) : null,
+        humidityMax: rows[0]!.humidity_max != null ? Number(rows[0]!.humidity_max) : null,
+        isActive: rows[0]!.is_active,
+      },
+    });
 
-  await writeAudit(undefined, {
-    tableName: 'sensor_configs',
-    recordId: id,
-    action: 'update',
-    companyId,
-    oldValues: {
-      sensorId: existing.rows[0]!.sensor_id,
-      locationName: existing.rows[0]!.location_name,
-      tempMin: Number(existing.rows[0]!.temp_min),
-      tempMax: Number(existing.rows[0]!.temp_max),
-      humidityMin: existing.rows[0]!.humidity_min != null ? Number(existing.rows[0]!.humidity_min) : null,
-      humidityMax: existing.rows[0]!.humidity_max != null ? Number(existing.rows[0]!.humidity_max) : null,
-      isActive: existing.rows[0]!.is_active,
-    },
-    newValues: {
-      sensorId: rows[0]!.sensor_id,
-      locationName: rows[0]!.location_name,
-      tempMin: Number(rows[0]!.temp_min),
-      tempMax: Number(rows[0]!.temp_max),
-      humidityMin: rows[0]!.humidity_min != null ? Number(rows[0]!.humidity_min) : null,
-      humidityMax: rows[0]!.humidity_max != null ? Number(rows[0]!.humidity_max) : null,
-      isActive: rows[0]!.is_active,
-    },
+    return toSensorConfigDto(rows[0]!);
   });
-
-  return toSensorConfigDto(rows[0]!);
 }
 
 export async function deleteSensorConfig(companyId: string, id: string): Promise<void> {
-  const existing = await query<SensorConfigRow>(
-    `SELECT id, sensor_id, location_name FROM sensor_configs WHERE id = $1 AND company_id = $2`,
-    [id, companyId],
-  );
-  if (!existing.rows[0]) {
-    throw new NotFoundError('Sensor konfiguratsiyasi topilmadi');
-  }
-
-  const readings = await query<{ count: string }>(
-    `SELECT count(*) AS count FROM temperature_readings WHERE company_id = $1 AND sensor_config_id = $2`,
-    [companyId, id],
-  );
-  if (Number(readings.rows[0]?.count ?? 0) > 0) {
-    throw new ConflictError(
-      "O'qishlari mavjud bo'lgan sensorni o'chirib bo'lmaydi. Uni nofaollashtirishingiz mumkin.",
+  return withTransaction(async (tx) => {
+    const existing = await tx.query<SensorConfigRow>(
+      `SELECT id, sensor_id, location_name FROM sensor_configs WHERE id = $1 AND company_id = $2`,
+      [id, companyId],
     );
-  }
+    if (!existing.rows[0]) {
+      throw new NotFoundError('Sensor konfiguratsiyasi topilmadi');
+    }
 
-  await query(`DELETE FROM sensor_configs WHERE id = $1 AND company_id = $2`, [id, companyId]);
+    const readings = await tx.query<{ count: string }>(
+      `SELECT count(*) AS count FROM temperature_readings WHERE company_id = $1 AND sensor_config_id = $2`,
+      [companyId, id],
+    );
+    if (Number(readings.rows[0]?.count ?? 0) > 0) {
+      throw new ConflictError(
+        "O'qishlari mavjud bo'lgan sensorni o'chirib bo'lmaydi. Uni nofaollashtirishingiz mumkin.",
+      );
+    }
 
-  await writeAudit(undefined, {
-    tableName: 'sensor_configs',
-    recordId: id,
-    action: 'delete',
-    companyId,
-    oldValues: {
-      sensorId: existing.rows[0]!.sensor_id,
-      locationName: existing.rows[0]!.location_name,
-    },
+    await tx.query(`DELETE FROM sensor_configs WHERE id = $1 AND company_id = $2`, [id, companyId]);
+
+    await writeAudit(tx, {
+      tableName: 'sensor_configs',
+      recordId: id,
+      action: 'delete',
+      companyId,
+      oldValues: {
+        sensorId: existing.rows[0]!.sensor_id,
+        locationName: existing.rows[0]!.location_name,
+      },
+    });
   });
 }
 
@@ -367,10 +381,7 @@ export async function recordReading(
 
   return withTransaction(async (client) => {
     // Parallel ingest poygalarini (race condition) oldini olish uchun sensor yozuvini bloklaymiz
-    await client.query(
-      `SELECT id FROM sensor_configs WHERE id = $1 FOR UPDATE`,
-      [config.id],
-    );
+    await client.query(`SELECT id FROM sensor_configs WHERE id = $1 FOR UPDATE`, [config.id]);
 
     const readingRes = await client.query<TemperatureReadingRow>(
       `INSERT INTO temperature_readings (
@@ -495,10 +506,9 @@ export async function ingestDeviceReading(
       [input.sensorId, keyHash],
     );
   } else {
-    sensorRes = await query<SensorConfigRow>(
-      `SELECT * FROM sensor_configs WHERE api_key = $1`,
-      [keyHash],
-    );
+    sensorRes = await query<SensorConfigRow>(`SELECT * FROM sensor_configs WHERE api_key = $1`, [
+      keyHash,
+    ]);
   }
 
   const config = sensorRes.rows[0];
@@ -655,54 +665,59 @@ export async function resolveAlert(
   userId: string,
   input: ResolveAlertInput,
 ): Promise<TemperatureAlertDto> {
-  const existing = await query<TemperatureAlertRow>(
-    `SELECT a.*, s.sensor_id, s.location_name
-     FROM temperature_alerts a
-     JOIN sensor_configs s ON s.id = a.sensor_config_id
-     WHERE a.id = $1 AND a.company_id = $2`,
-    [alertId, companyId],
-  );
+  return withTransaction(async (tx) => {
+    const existing = await tx.query<TemperatureAlertRow>(
+      `SELECT a.*, s.sensor_id, s.location_name
+       FROM temperature_alerts a
+       JOIN sensor_configs s ON s.id = a.sensor_config_id
+       WHERE a.id = $1 AND a.company_id = $2`,
+      [alertId, companyId],
+    );
 
-  if (!existing.rows[0]) {
-    throw new NotFoundError('Harorat alerti topilmadi');
-  }
+    if (!existing.rows[0]) {
+      throw new NotFoundError('Harorat alerti topilmadi');
+    }
 
-  const { rows } = await query<TemperatureAlertRow>(
-    `UPDATE temperature_alerts SET
-      resolved_at = COALESCE(resolved_at, now()),
-      resolved_by = COALESCE(resolved_by, $3),
-      resolution_note = COALESCE($4, resolution_note)
-    WHERE id = $1 AND company_id = $2
-    RETURNING *`,
-    [alertId, companyId, userId, input.resolutionNote ?? null],
-  );
+    const { rows } = await tx.query<TemperatureAlertRow>(
+      `UPDATE temperature_alerts SET
+        resolved_at = COALESCE(resolved_at, now()),
+        resolved_by = COALESCE(resolved_by, $3),
+        resolution_note = COALESCE($4, resolution_note)
+      WHERE id = $1 AND company_id = $2
+      RETURNING *`,
+      [alertId, companyId, userId, input.resolutionNote ?? null],
+    );
 
-  const updated = rows[0]!;
-  const userRes = await query<{ full_name: string }>(`SELECT full_name FROM users WHERE id = $1`, [userId]);
+    const updated = rows[0]!;
+    const userRes = await tx.query<{ full_name: string }>(
+      `SELECT full_name FROM users WHERE id = $1`,
+      [userId],
+    );
 
-  await writeAudit(undefined, {
-    tableName: 'temperature_alerts',
-    recordId: alertId,
-    action: 'resolve',
-    companyId,
-    userId,
-    oldValues: {
-      resolvedAt: existing.rows[0].resolved_at,
-      resolvedBy: existing.rows[0].resolved_by,
-      resolutionNote: existing.rows[0].resolution_note,
-    },
-    newValues: {
-      resolvedAt: updated.resolved_at,
-      resolvedBy: userId,
-      resolutionNote: input.resolutionNote ?? null,
-    },
-  });
+    await writeAudit(tx, {
+      tableName: 'temperature_alerts',
+      recordId: alertId,
+      action: 'resolve',
+      companyId,
+      userId,
+      oldValues: {
+        resolvedAt: existing.rows[0].resolved_at,
+        resolvedBy: existing.rows[0].resolved_by,
+        resolutionNote: existing.rows[0].resolution_note,
+      },
+      newValues: {
+        resolvedAt: updated.resolved_at,
+        resolvedBy: userId,
+        resolutionNote: input.resolutionNote ?? null,
+      },
+    });
 
-  return toTemperatureAlertDto({
-    ...updated,
-    sensor_id: existing.rows[0].sensor_id,
-    location_name: existing.rows[0].location_name,
-    resolved_by_name: userRes.rows[0]?.full_name,
+    return toTemperatureAlertDto({
+      ...updated,
+      sensor_id: existing.rows[0].sensor_id,
+      location_name: existing.rows[0].location_name,
+      resolved_by_name: userRes.rows[0]?.full_name,
+    });
   });
 }
 
@@ -728,7 +743,12 @@ export async function getSensorsStatus(companyId: string): Promise<SensorStatusD
          WHERE company_id = $1 AND sensor_config_id = $2 AND resolved_at IS NULL`,
         [companyId, config.id],
       ),
-      query<{ min_temp: string | null; max_temp: string | null; avg_temp: string | null; count: string }>(
+      query<{
+        min_temp: string | null;
+        max_temp: string | null;
+        avg_temp: string | null;
+        count: string;
+      }>(
         `SELECT
           min(temperature) AS min_temp,
           max(temperature) AS max_temp,

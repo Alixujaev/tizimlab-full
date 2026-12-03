@@ -554,7 +554,7 @@
 | R-SEC-01 | `helmet` HTTP xavfsizlik sarlavhalarini qo'yadi. | 15-auth §15 | P1 | [x] |
 | R-SEC-02 | Global rate-limit: IP boshiga 15 daqiqada 2000 so'rov. | 15-auth §15 | P1 | [x] |
 | R-SEC-03 | Rate-limit faqat `NODE_ENV=production` da yoqiladi. | 15-auth §15 | P1 | [x] |
-| R-SEC-04 | Barcha kiruvchi ma'lumotlar Zod bilan validatsiya qilinadi. | 15-auth §15 | P1 | [~] |
+| R-SEC-04 | Barcha kiruvchi ma'lumotlar Zod bilan validatsiya qilinadi. | 15-auth §15 | P1 | [x] |
 | R-SEC-05 | Muhit o'zgaruvchilari Zod bilan validatsiya qilinadi; noto'g'ri env'da server ishga tushmaydi. | 15-auth §15, 16 §16 | P1 | [x] |
 | R-SEC-06 | SQL faqat parametrlashtirilgan (`$1`), string konkatenatsiya yo'q. | 16-architecture §16 | P12 | [x] |
 | R-SEC-07 | Sirlar (token, parol, kalitlar) logga yozilmaydi. | 15-auth §15 | P12 | [x] |
@@ -566,7 +566,7 @@
 | R-ARCH-01 | Backend: Express.js + TypeScript + PostgreSQL, raw `pg`, ORM yo'q. | 16-architecture §16 | P1 | [x] |
 | R-ARCH-02 | `src/app.ts` — entry point: middleware, router ulash, Socket.IO va botni ishga tushirish. | 16-architecture §16 | P1 | [~] |
 | R-ARCH-03 | `config/database.ts` — pg pool, `query()` va `withTransaction()`. | 16-architecture §16 | P1 | [x] |
-| R-ARCH-04 | Ko'p-bosqichli yozuvlar `withTransaction()` ichida. | 16-architecture §16 | P1 | [~] |
+| R-ARCH-04 | Ko'p-bosqichli yozuvlar `withTransaction()` ichida. | 16-architecture §16 | P1 | [x] |
 | R-ARCH-05 | `config/env.ts` — Zod env validatsiyasi (cloud yoki lokal DB, R2, Telegram). | 16-architecture §16 | P1 | [x] |
 | R-ARCH-06 | `config/swagger.ts` — API hujjatlari. | 16-architecture §16 | P1 | [~] |
 | R-ARCH-07 | Swagger UI faqat `development` muhitida, login formasi bilan (Q-63). | 16-architecture §16 | P1 | [x] |
@@ -829,8 +829,8 @@
 - R-TENANT-10, R-TENANT-13 `[x]` — `backend/tests/tenant-isolation.test.ts`: A kompaniyasida har turdagi resurs, B tokeni bilan HAR tenant endpointi (jadval; 403/404, ro'yxatlarda A markeri yo'q) + nazorat (A o'zinikini ko'radi) + guard testi: ilovadagi har route jadvalda yoki asoslangan istisno ro'yxatida bo'lmasa test yiqiladi.
 - R-ROLE-79 `[x]` — `backend/tests/role-matrix.test.ts`: matritsa guard middleware'larining o'zidan (`requireCompany`/`requireRole`/`requirePermission` metama'lumoti + `ROLE_PERMISSIONS`); har route × taqiqlangan rol → 403.
 - R-SEC-06 `[x]`, R-SEC-07 `[x]` — `backend/tests/source-safety.test.ts`: AST bo'yicha butun `src/` (SQL shabloniga faqat `$N` o'rni yoki tayyor bo'lak; `logger.*` argumentlarida body/sarlavha/parol/token/mazmun yo'q) + linterning o'z sinovlari + ishlayotgan ilova loglarida parol/token yo'qligi.
-- R-SEC-04 `[~]` — audit: `validate()` siz route'lar ro'yxati (P21 hisobotida). Xavflilari: `POST /reagents/:id/documents` (`docType` tekshirilmaydi), `GET /reagents/expenses/calendar` (`month` tekshirilmaydi), `GET /stability/sample/:sampleId`, `companies/:id`, `admin/users/:id*`, `substances/:id`, `samples/:id*`, `registry/:id*` (params UUID tekshiruvisiz — noto'g'ri qiymat 22P02 → 400, xavfsiz, lekin bir xil emas).
-- R-ARCH-04 `[~]` — audit: tranzaksiyasiz "yozuv + audit" funksiyalari: `temperature.service` (`createSensorConfig`, `updateSensorConfig`, `deleteSensorConfig`, `resolveAlert`), `telegram.service` (`unlinkTelegram`, `unlinkByChatId`), `rag.router` (`/reindex`; SQL router'da). Tuzatilmagan (faqat audit).
+- R-SEC-04 `[x]` (P22) — UUID route parametrlari markaziy `requireUuidParams` (`router.param`) bilan: companies, admin/users, substances, samples, registry, stability — noto'g'ri id 400 (Postgres 22P02 ga tayanmasdan); `POST /reagents/:id/documents` `docType` R2 ga yozishdan oldin, `GET /reagents/expenses/calendar` `month` (YYYY-MM) `validate()` bilan. Test: `backend/tests/validation-params.test.ts`.
+- R-ARCH-04 `[x]` (P22) — `temperature.service` (sensor create/update/delete, `resolveAlert`), `telegram.service` (`unlinkTelegram`, `unlinkByChatId`), `/rag/reindex` — yozuv va audit `withTransaction()` ichida; rag SQL `rag.service.ts` ga ko'chirildi (controller/schemas bilan). Test: `backend/tests/audit-atomicity.test.ts` (audit trigger bilan yiqitilganda yozuv ham rollback).
 
 ### P20 (E2E — Playwright, `e2e/tests/`)
 R-FLOW qatorlari E2E testlariga (test nomida R-ID) bog'langan; hammasi jonli ilovada (backend test rejimi + production build) o'tgan:
@@ -920,8 +920,8 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 | TG — Telegram | 18 | 18 | 0 | 0 |
 | I18N — Ko'p tillilik | 9 | 8 | 1 | 0 |
 | AUTH — Autentifikatsiya va xavfsizlik | 26 | 26 | 0 | 0 |
-| SEC — Xavfsizlik choralari | 7 | 6 | 1 | 0 |
-| ARCH — Texnik arxitektura (env, middleware, jadvallar, infratuzilma) | 85 | 75 | 8 | 2 |
+| SEC — Xavfsizlik choralari | 7 | 7 | 0 | 0 |
+| ARCH — Texnik arxitektura (env, middleware, jadvallar, infratuzilma) | 85 | 76 | 7 | 2 |
 | FE — Frontend sahifalar, yo'llar, Sidebar | 45 | 41 | 4 | 0 |
 | FLOW — Asosiy ish oqimi (E2E) | 11 | 11 | 0 | 0 |
 | ANALYTICS — Xodimlar analitikasi (P13) | 16 | 16 | 0 | 0 |
@@ -929,13 +929,13 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 | P17 — Apparatlar, ND, moslik va ND bo'yicha avto-sarf (AI-siz) | 11 | 11 | 0 | 0 |
 | P18 — AI-OCR yordamchi, metadata, peak fayllar, harorat taklifi, yagona tarix (TZ Addendum) | 16 | 16 | 0 | 0 |
 | P19 — OOS AI Copilot (ichki baza + tashqi bilim, TZ §3.4, Addendum §2 4-bosqich) | 12 | 12 | 0 | 0 |
-| **Jami** | 682 | 639 | 41 | 2 |
+| **Jami** | 682 | 641 | 39 | 2 |
 
 ### Fazalar bo'yicha
 
 | Faza | Jami | [x] | [~] | [ ] |
 |---|---|---|---|---|
-| P1 | 50 | 39 | 11 | 0 |
+| P1 | 50 | 41 | 9 | 0 |
 | P2 | 87 | 87 | 0 | 0 |
 | P3 | 20 | 20 | 0 | 0 |
 | P4 | 71 | 71 | 0 | 0 |
@@ -954,4 +954,4 @@ _`npm run checklist:stats` bilan hisoblanadi — qo'lda tahrirlamang._
 | P17 | 11 | 11 | 0 | 0 |
 | P18 | 16 | 16 | 0 | 0 |
 | P19 | 12 | 12 | 0 | 0 |
-| **Jami** | 682 | 639 | 41 | 2 |
+| **Jami** | 682 | 641 | 39 | 2 |

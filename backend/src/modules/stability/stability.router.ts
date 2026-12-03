@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { AuthMiddleware } from '../../middleware/authenticate.js';
 import { requireCompany, requirePermission } from '../../middleware/authenticate.js';
-import { validate } from '../../middleware/validate.js';
+import { requireUuidParams, validate } from '../../middleware/validate.js';
 import { createStabilityController } from './stability.controller.js';
 import {
   addParameterSchema,
@@ -23,6 +23,7 @@ export interface StabilityRouterDeps {
 
 export function createStabilityRouter(deps: StabilityRouterDeps): Router {
   const router = Router();
+  requireUuidParams(router, 'id', 'sampleId');
   const companyAuth = [...deps.auth.requireAuth, requireCompany];
   const controller = createStabilityController();
 
