@@ -10,6 +10,7 @@ import {
   DescriptionList,
   EmptyState,
   Modal,
+  Panel,
   Skeleton,
   StatusPill,
 } from '@/ui';
@@ -73,41 +74,42 @@ export function SubstanceDetailModal({ open, onClose, substanceId }: SubstanceDe
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          <DescriptionList
-            columns={3}
-            className="rounded-lg border border-line bg-surface-muted p-4"
-            items={[
-              { label: t('substances.nameUz', 'Nomi (O‘zbekcha)'), value: substance.nameUz },
-              { label: t('substances.nameRu', 'Nomi (Ruscha)'), value: substance.nameRu },
-              { label: t('substances.nameEn', 'Nomi (Inglizcha)'), value: substance.nameEn },
-              {
-                label: t('substances.pharmacopoeia', 'Farmakopiya'),
-                value: <Badge tone="primary">{substance.pharmacopoeia}</Badge>,
-              },
-              {
-                label: t('substances.casNumber', 'CAS raqami'),
-                value: substance.casNumber,
-                mono: true,
-              },
-              {
-                label: t('common.status', 'Holati'),
-                value: (
-                  <StatusPill tone={substance.isActive ? 'success' : 'neutral'}>
-                    {substance.isActive
-                      ? t('common.active', 'Faol')
-                      : t('common.inactive', 'Nofaol')}
-                  </StatusPill>
-                ),
-              },
-              substance.description
-                ? {
-                    label: t('substances.description', 'Tavsif'),
-                    value: substance.description,
-                    wide: true,
-                  }
-                : null,
-            ]}
-          />
+          <Panel tone="muted" padding="lg">
+            <DescriptionList
+              columns={3}
+              items={[
+                { label: t('substances.nameUz', 'Nomi (O‘zbekcha)'), value: substance.nameUz },
+                { label: t('substances.nameRu', 'Nomi (Ruscha)'), value: substance.nameRu },
+                { label: t('substances.nameEn', 'Nomi (Inglizcha)'), value: substance.nameEn },
+                {
+                  label: t('substances.pharmacopoeia', 'Farmakopiya'),
+                  value: <Badge tone="primary">{substance.pharmacopoeia}</Badge>,
+                },
+                {
+                  label: t('substances.casNumber', 'CAS raqami'),
+                  value: substance.casNumber,
+                  mono: true,
+                },
+                {
+                  label: t('common.status', 'Holati'),
+                  value: (
+                    <StatusPill tone={substance.isActive ? 'success' : 'neutral'}>
+                      {substance.isActive
+                        ? t('common.active', 'Faol')
+                        : t('common.inactive', 'Nofaol')}
+                    </StatusPill>
+                  ),
+                },
+                substance.description
+                  ? {
+                      label: t('substances.description', 'Tavsif'),
+                      value: substance.description,
+                      wide: true,
+                    }
+                  : null,
+              ]}
+            />
+          </Panel>
 
           <section className="flex flex-col gap-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">
@@ -119,7 +121,7 @@ export function SubstanceDetailModal({ open, onClose, substanceId }: SubstanceDe
                 size="sm"
                 icon="layers"
                 title={t('substances.noParameters', 'Ushbu moddaga parametrlar kiritilmagan')}
-                className="rounded-lg border border-dashed border-line-strong"
+                bordered
               />
             ) : (
               <DataTable columns={columns} rows={params} rowKey={(p) => p.id} />

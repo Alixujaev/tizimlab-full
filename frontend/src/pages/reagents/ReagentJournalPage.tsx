@@ -11,6 +11,7 @@ import {
   cx,
   IconButton,
   PageHeader,
+  Panel,
   Pressable,
   Skeleton,
 } from '@/ui';
@@ -205,9 +206,12 @@ export function ReagentJournalPage() {
         >
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
             {selectedDay.reagents.map((r, i) => (
-              <li
+              <Panel
                 key={i}
-                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-muted px-3 py-2.5"
+                as="li"
+                tone="muted"
+                padding="sm"
+                className="flex items-center justify-between gap-3"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-fg">{r.name}</span>
@@ -216,7 +220,7 @@ export function ReagentJournalPage() {
                 <span className="text-sm font-semibold tabular-nums text-warning-fg">
                   {r.quantity} {r.unit}
                 </span>
-              </li>
+              </Panel>
             ))}
           </ul>
         </Card>

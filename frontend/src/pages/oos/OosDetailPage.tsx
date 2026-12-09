@@ -25,6 +25,7 @@ import {
   notify,
   PageHeader,
   PageSkeleton,
+  Panel,
   Textarea,
 } from '@/ui';
 
@@ -175,9 +176,12 @@ export function OosDetailPage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {oos.peakFiles.map((f) => (
-                  <li
+                  <Panel
                     key={f.id}
-                    className="flex flex-col gap-2 rounded-lg bg-surface-muted px-3 py-2"
+                    as="li"
+                    tone="soft"
+                    padding="sm"
+                    className="flex flex-col gap-2"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <Icon name="file-text" size="sm" className="shrink-0 text-fg-muted" />
@@ -191,7 +195,7 @@ export function OosDetailPage() {
                         {t('oos.peakFiles.open')}
                       </Button>
                     </span>
-                  </li>
+                  </Panel>
                 ))}
               </ul>
             )}

@@ -12,6 +12,7 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  Icon,
   DataTable,
   type DataTableColumn,
   EmptyState,
@@ -53,9 +54,7 @@ export function CompaniesPage() {
   const companies = useMemo(() => data?.data ?? [], [data?.data]);
   // P18 (D-179): AI yordamchi flag'i — tasdiqlash oynasi orqali
   const aiMutation = useSetCompanyAiMutation();
-  const [aiTarget, setAiTarget] = useState<{ company: CompanyDto; enabled: boolean } | null>(
-    null,
-  );
+  const [aiTarget, setAiTarget] = useState<{ company: CompanyDto; enabled: boolean } | null>(null);
 
   const stats = useMemo(
     () => ({
@@ -112,7 +111,12 @@ export function CompaniesPage() {
     },
     {
       key: 'ai',
-      header: t('companies.ai.column'),
+      header: (
+        <span className="inline-flex items-center gap-1.5">
+          <Icon name="sparkles" size="xs" className="text-ai" />
+          {t('companies.ai.column')}
+        </span>
+      ),
       render: (row) => (
         <Switch
           size="sm"

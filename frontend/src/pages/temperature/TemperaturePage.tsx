@@ -21,6 +21,7 @@ import {
   PageHeader,
   Pagination,
   Pressable,
+  SectionHeader,
   Select,
   Skeleton,
   StatusPill,
@@ -86,9 +87,7 @@ export function TemperaturePage() {
     {
       key: 'recordedAt',
       header: t('temperature.recordedAt', 'Vaqti'),
-      render: (r) => (
-        <span className="tabular-nums">{formatDateTime(r.recordedAt)}</span>
-      ),
+      render: (r) => <span className="tabular-nums">{formatDateTime(r.recordedAt)}</span>,
     },
     {
       key: 'sensor',
@@ -238,9 +237,10 @@ export function TemperaturePage() {
       />
 
       <section aria-labelledby="temperature-current" className="flex flex-col gap-3">
-        <h2 id="temperature-current" className="text-base font-semibold text-fg">
-          {t('temperature.currentStatus', 'Joriy holat')}
-        </h2>
+        <SectionHeader
+          id="temperature-current"
+          title={t('temperature.currentStatus', 'Joriy holat')}
+        />
         {isStatusLoading ? (
           <div role="status" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <span className="sr-only">{t('common.loading')}</span>
@@ -253,7 +253,7 @@ export function TemperaturePage() {
             size="sm"
             icon="thermometer"
             title={t('temperature.noSensors', 'Sensorlar mavjud emas')}
-            className="rounded-xl border border-dashed border-line-strong"
+            bordered
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

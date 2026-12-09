@@ -1230,6 +1230,16 @@
       "down": "Down {{value}}% vs previous period",
       "flat": "No change vs previous period",
       "noCompare": "No comparison"
+    },
+    "ai": {
+      "badge": "AI",
+      "check": "Check",
+      "assistant": "AI assistant",
+      "confidence": {
+        "high": "Confidence: high",
+        "medium": "Confidence: medium",
+        "low": "Confidence: low"
+      }
     }
   },
   "theme": {

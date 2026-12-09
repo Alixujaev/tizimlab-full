@@ -22,8 +22,8 @@ import {
   type DataTableColumn,
   DescriptionList,
   EmptyState,
+  FileItem,
   formatBytes,
-  Icon,
   notify,
   PageHeader,
   PageSkeleton,
@@ -200,43 +200,44 @@ export function ReagentDetailPage() {
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {docs.map((doc) => (
-            <li
+            <FileItem
+              as="li"
               key={doc.id}
-              className="flex items-start justify-between gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm"
-            >
-              <div className="flex min-w-0 gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary-subtle-fg">
-                  <Icon name="file-text" size="sm" />
+              tone="surface"
+              name={
+                <span className="flex flex-wrap items-center gap-2">
+                  {doc.title}
+                  <Badge size="sm">{t(`reagents.docTypes.${doc.docType}`, doc.docType)}</Badge>
                 </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-fg">{doc.title}</span>
-                    <Badge size="sm">{t(`reagents.docTypes.${doc.docType}`, doc.docType)}</Badge>
-                  </div>
-                  <p className="truncate text-xs text-fg-muted">
+              }
+              meta={
+                <>
+                  <span className="block truncate">
                     {doc.originalName} ({formatBytes(doc.sizeBytes)})
-                  </p>
-                  <p className="text-xs text-fg-subtle">
+                  </span>
+                  <span className="block text-fg-subtle">
                     {t('reagents.uploadedAtLabel', 'Yuklandi:')} {formatDate(doc.uploadedAt)}
-                  </p>
-                </div>
-              </div>
-              <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon="download"
-                  onClick={() => void handleDownloadDoc(doc.id)}
-                >
-                  {t('reagents.download')}
-                </Button>
-                {canWrite && (
-                  <Button variant="danger-ghost" size="sm" onClick={() => setDocToDelete(doc)}>
-                    {t('common.delete')}
+                  </span>
+                </>
+              }
+              actions={
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon="download"
+                    onClick={() => void handleDownloadDoc(doc.id)}
+                  >
+                    {t('reagents.download')}
                   </Button>
-                )}
-              </div>
-            </li>
+                  {canWrite && (
+                    <Button variant="danger-ghost" size="sm" onClick={() => setDocToDelete(doc)}>
+                      {t('common.delete')}
+                    </Button>
+                  )}
+                </>
+              }
+            />
           ))}
         </ul>
       )}

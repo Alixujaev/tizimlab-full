@@ -6,7 +6,7 @@ import { useAiFill } from '@/components/ai/useAiFill';
 import { useCreateReagentMutation, useUpdateReagentMutation } from '@/hooks/useReagents';
 import { errorMessage } from '@/lib/queryClient';
 import type { AiCatalogSuggestion, AiExtractionDto, ReagentDto } from '@/types';
-import { Alert, Badge, Button, Checkbox, DatePicker, FormField, Input, Modal } from '@/ui';
+import { AiPanel, Alert, Badge, Button, Checkbox, DatePicker, FormField, Input, Modal } from '@/ui';
 
 interface Props {
   open: boolean;
@@ -164,9 +164,9 @@ export function ReagentFormModal({ open, onClose, reagent }: Props) {
         </FormField>
 
         {!isEditing && (catalogItem || suggestions.length > 0) && (
-          <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-muted p-3 text-sm">
+          <AiPanel size="sm" description={catalogItem ? undefined : t('reagents.catalog.hint')}>
             {catalogItem ? (
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="flex flex-wrap items-center gap-2 text-fg">
                   <Badge tone="success" icon="check">
                     {t('reagents.catalog.linked')}
@@ -178,23 +178,21 @@ export function ReagentFormModal({ open, onClose, reagent }: Props) {
                 </Button>
               </div>
             ) : (
-              <>
-                <p className="text-xs text-fg-muted">{t('reagents.catalog.hint')}</p>
-                <div className="flex flex-wrap gap-2">
-                  {suggestions.map((s) => (
-                    <Button
-                      key={s.id}
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setCatalogItem(s)}
-                    >
-                      {t('reagents.catalog.suggestion', { name: s.name })}
-                    </Button>
-                  ))}
-                </div>
-              </>
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((s) => (
+                  <Button
+                    key={s.id}
+                    variant="secondary"
+                    size="sm"
+                    leftIcon="sparkles"
+                    onClick={() => setCatalogItem(s)}
+                  >
+                    {t('reagents.catalog.suggestion', { name: s.name })}
+                  </Button>
+                ))}
+              </div>
             )}
-          </div>
+          </AiPanel>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -266,10 +264,7 @@ export function ReagentFormModal({ open, onClose, reagent }: Props) {
               min={manufacturedAt || undefined}
             />
           </FormField>
-          <FormField
-            label={t('reagents.lot.arrivalDate')}
-            {...aiFieldProps(ai.marks.arrivalDate)}
-          >
+          <FormField label={t('reagents.lot.arrivalDate')} {...aiFieldProps(ai.marks.arrivalDate)}>
             <DatePicker value={arrivalDate} onChange={edit('arrivalDate', setArrivalDate)} />
           </FormField>
           <FormField label={t('reagents.supplier')}>

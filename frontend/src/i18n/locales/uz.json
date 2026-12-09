@@ -1230,6 +1230,16 @@
       "down": "Oldingi davrga nisbatan {{value}}% kamaygan",
       "flat": "Oldingi davrga nisbatan o'zgarmagan",
       "noCompare": "Taqqoslash yo'q"
+    },
+    "ai": {
+      "badge": "AI",
+      "check": "Tekshiring",
+      "assistant": "AI yordamchi",
+      "confidence": {
+        "high": "Ishonch: yuqori",
+        "medium": "Ishonch: o'rta",
+        "low": "Ishonch: past"
+      }
     }
   },
   "theme": {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useCreateTransactionMutation } from '@/hooks/useReagents';
 import { errorMessage } from '@/lib/queryClient';
 import type { ReagentDto, ReagentTransactionType } from '@/types';
-import { Alert, Button, DatePicker, FormField, Input, Modal, Select, Textarea } from '@/ui';
+import { Alert, Button, DatePicker, FormField, Input, Modal, Panel, Select, Textarea } from '@/ui';
 
 interface Props {
   open: boolean;
@@ -101,7 +101,11 @@ export function ReagentTransactionModal({ open, onClose, reagent }: Props) {
           </Alert>
         )}
 
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-muted px-4 py-3 text-sm">
+        <Panel
+          tone="muted"
+          padding="lg"
+          className="flex items-center justify-between gap-3 text-sm"
+        >
           <span className="font-medium text-fg">{reagent.name}</span>
           <span className="text-fg-muted">
             {t('reagents.currentStockLabel', 'Joriy zaxira:')}{' '}
@@ -109,7 +113,7 @@ export function ReagentTransactionModal({ open, onClose, reagent }: Props) {
               {reagent.quantity} {reagent.unit}
             </span>
           </span>
-        </div>
+        </Panel>
 
         <FormField label={t('reagents.transactionType')} required>
           <Select

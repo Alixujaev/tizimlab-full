@@ -18,6 +18,7 @@ import {
   DonutChart,
   LineChart,
   MetricInfo,
+  SectionHeader,
   StatCard,
 } from '@/ui';
 import { useAnalyticsFormat } from './format';
@@ -50,12 +51,14 @@ function MyResultsBlock({ period }: { period: AnalyticsPeriod }) {
   const query = useUserAnalytics('me', period);
   return (
     <section aria-label={t('analytics.myResults')} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-fg">{t('analytics.myResults')}</h2>
-        <ButtonLink to="/me" size="sm" variant="ghost" rightIcon="chevron-right">
-          {t('analytics.openMyResults')}
-        </ButtonLink>
-      </div>
+      <SectionHeader
+        title={t('analytics.myResults')}
+        actions={
+          <ButtonLink to="/me" size="sm" variant="ghost" rightIcon="chevron-right">
+            {t('analytics.openMyResults')}
+          </ButtonLink>
+        }
+      />
       <MemberAnalyticsView
         data={query.data}
         loading={query.isLoading}
@@ -95,7 +98,7 @@ function LabHeadAnalytics({ period }: { period: AnalyticsPeriod }) {
         ))}
       </section>
       <section aria-label={t('analytics.myResults')} className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-fg">{t('analytics.myResults')}</h2>
+        <SectionHeader title={t('analytics.myResults')} />
         <KpiGrid
           kpis={me.data?.kpis.filter((k) => !k.key.startsWith('queue'))}
           loading={me.isLoading}
@@ -138,7 +141,7 @@ function DirectorAnalytics({ period }: { period: AnalyticsPeriod }) {
   return (
     <>
       <section aria-label={t('analytics.companyAnalytics')} className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-fg">{t('analytics.companyAnalytics')}</h2>
+        <SectionHeader title={t('analytics.companyAnalytics')} />
         <KpiGrid
           kpis={data?.kpis}
           loading={query.isLoading}

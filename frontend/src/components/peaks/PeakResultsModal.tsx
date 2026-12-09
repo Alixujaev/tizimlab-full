@@ -17,8 +17,9 @@ import { formatDate } from '@/lib/date';
 import { useAuthStore } from '@/store/authStore';
 import type { PeakResultDto, PeakResultInput } from '@/types';
 import {
+  AiBadge,
+  AiThinking,
   Alert,
-  Badge,
   Button,
   ConfirmDialog,
   DataTable,
@@ -29,6 +30,7 @@ import {
   Input,
   Modal,
   notify,
+  Panel,
   Skeleton,
   StatusPill,
   Tabs,
@@ -254,14 +256,10 @@ function PeakResultsView({ fileId, canWrite }: { fileId: string; canWrite: boole
         <span className="flex flex-wrap items-center gap-1">
           <span className="font-medium text-fg">{r.peakName ?? t('peaks.unnamed')}</span>
           {r.source === 'ai' && (
-            <Badge size="sm" tone="primary">
-              {t('ai.badge')}
-            </Badge>
-          )}
-          {lowConfidence(r) && r.status === 'draft' && (
-            <Badge size="sm" tone="warning" icon="alert-triangle">
-              {t('ai.check')}
-            </Badge>
+            <AiBadge
+              confidence={r.aiValue?.confidence ?? null}
+              review={lowConfidence(r) && r.status === 'draft'}
+            />
           )}
         </span>
       ),
@@ -349,9 +347,9 @@ function PeakResultsView({ fileId, canWrite }: { fileId: string; canWrite: boole
           </Button>
           {showAi && (
             <Button
-              variant="secondary"
+              variant="ai"
               size="sm"
-              leftIcon="file-text"
+              leftIcon="sparkles"
               loading={extract.isPending}
               onClick={runExtract}
             >
@@ -365,16 +363,11 @@ function PeakResultsView({ fileId, canWrite }: { fileId: string; canWrite: boole
           )}
         </div>
       )}
-      {extract.isPending && <p className="text-xs text-fg-muted">{t('peaks.ai.reading')}</p>}
+      {extract.isPending && <AiThinking>{t('peaks.ai.reading')}</AiThinking>}
       {aiMsg && <Alert tone={aiMsg.tone}>{aiMsg.text}</Alert>}
 
       {editing !== null && (
-        <form
-          id={formId}
-          onSubmit={submit}
-          noValidate
-          className="flex flex-col gap-3 rounded-lg border border-line bg-surface-muted p-3"
-        >
+        <Panel as="form" id={formId} onSubmit={submit} noValidate className="flex flex-col gap-3">
           {formError && <Alert tone="danger">{formError}</Alert>}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <FormField label={t('peaks.columns.peak')} className="col-span-2 sm:col-span-1">
@@ -407,7 +400,7 @@ function PeakResultsView({ fileId, canWrite }: { fileId: string; canWrite: boole
               {t('common.save')}
             </Button>
           </div>
-        </form>
+        </Panel>
       )}
 
       <DataTable

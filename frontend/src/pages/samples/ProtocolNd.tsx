@@ -12,6 +12,7 @@ import {
   Input,
   Modal,
   notify,
+  Panel,
   Select,
   StatusPill,
   Textarea,
@@ -243,7 +244,7 @@ export function ProtocolConsumptions({
 
   const anyShortfall = data.some((c) => c.shortfallQty > 0);
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+    <Panel tone="outline" padding="lg" className="flex flex-col gap-3">
       <h3 className="text-sm font-semibold text-fg">{t('protocols.consumption.title')}</h3>
       {anyShortfall && <Alert tone="warning">{t('protocols.consumption.shortfallNotice')}</Alert>}
       <DataTable
@@ -253,6 +254,6 @@ export function ProtocolConsumptions({
         rowKey={(c) => c.id}
       />
       <CorrectModal item={correcting} protocolId={protocolId} onClose={() => setCorrecting(null)} />
-    </div>
+    </Panel>
   );
 }

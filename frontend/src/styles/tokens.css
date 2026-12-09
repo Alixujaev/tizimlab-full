@@ -185,6 +185,18 @@
   --tl-accent-fg: var(--tl-violet-700);
   --tl-accent-line: var(--tl-violet-200);
 
+  /* AI vizual tili: brend binafsha → asosiy ko'k gradient. Faqat AI taklifi/qoralamasi/yordamchisi uchun
+     (oddiy "accent" toifa belgisi bilan aralashmasin). */
+  --tl-ai: var(--tl-violet-600);
+  --tl-ai-subtle: var(--tl-violet-50);
+  --tl-ai-fg: var(--tl-violet-700);
+  --tl-ai-line: var(--tl-violet-200);
+  --tl-ai-from: var(--tl-brand-violet-bright);
+  --tl-ai-to: var(--tl-blue-600);
+  --tl-ai-surface-from: var(--tl-violet-50);
+  --tl-ai-surface-to: var(--tl-blue-50);
+  --tl-ai-glow: rgb(124 58 237 / 0.18);
+
   /* Logotip: belgi (asosiy olti burchak + shaffof qo'shnilar) va "Tizim" / "Lab" so'z belgisi */
   --tl-brand: var(--tl-brand-violet);
   --tl-brand-tint: var(--tl-brand-violet-soft);
@@ -251,6 +263,15 @@
     --tl-accent-subtle: var(--tl-violet-950);
     --tl-accent-fg: var(--tl-violet-300);
     --tl-accent-line: var(--tl-violet-900);
+    --tl-ai: var(--tl-brand-violet-soft);
+    --tl-ai-subtle: var(--tl-violet-950);
+    --tl-ai-fg: var(--tl-violet-300);
+    --tl-ai-line: var(--tl-violet-900);
+    --tl-ai-from: var(--tl-brand-violet-soft);
+    --tl-ai-to: var(--tl-blue-500);
+    --tl-ai-surface-from: var(--tl-violet-950);
+    --tl-ai-surface-to: var(--tl-blue-950);
+    --tl-ai-glow: rgb(139 92 246 / 0.25);
     --tl-brand: var(--tl-brand-violet-bright);
     --tl-brand-tint: var(--tl-brand-violet-bright);
     --tl-brand-word: var(--tl-neutral-0);
@@ -310,6 +331,15 @@
   --tl-accent-subtle: var(--tl-violet-950);
   --tl-accent-fg: var(--tl-violet-300);
   --tl-accent-line: var(--tl-violet-900);
+  --tl-ai: var(--tl-brand-violet-soft);
+  --tl-ai-subtle: var(--tl-violet-950);
+  --tl-ai-fg: var(--tl-violet-300);
+  --tl-ai-line: var(--tl-violet-900);
+  --tl-ai-from: var(--tl-brand-violet-soft);
+  --tl-ai-to: var(--tl-blue-500);
+  --tl-ai-surface-from: var(--tl-violet-950);
+  --tl-ai-surface-to: var(--tl-blue-950);
+  --tl-ai-glow: rgb(139 92 246 / 0.25);
   --tl-brand: var(--tl-brand-violet-bright);
   --tl-brand-tint: var(--tl-brand-violet-bright);
   --tl-brand-word: var(--tl-neutral-0);

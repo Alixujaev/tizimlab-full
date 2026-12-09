@@ -44,11 +44,12 @@ import {
   Card,
   DatePicker,
   EmptyState,
-  FormField,
   FileButton,
+  FileItem,
   formatBytes,
-  Icon,
+  FormField,
   notify,
+  Panel,
   Skeleton,
   StatusPill,
   Tabs,
@@ -88,7 +89,7 @@ function FileBlock({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line p-4">
+    <Panel tone="outline" padding="lg" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-fg">{title}</h3>
@@ -97,25 +98,7 @@ function FileBlock({
         {status}
       </div>
       {children}
-    </div>
-  );
-}
-
-/** Yuklangan fayl qatori: nom, meta va amallar. */
-function FileRow({ name, meta, actions }: { name: string; meta?: ReactNode; actions: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-lg bg-surface-muted px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary-subtle-fg">
-          <Icon name="file-text" size="sm" />
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-fg">{name}</p>
-          {meta && <p className="text-xs text-fg-muted">{meta}</p>}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">{actions}</div>
-    </div>
+    </Panel>
   );
 }
 
@@ -366,7 +349,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
       }
     >
       {activeProto.passportFilePath && activeProto.passportFileName ? (
-        <FileRow
+        <FileItem
           name={activeProto.passportFileName}
           meta={
             activeProto.passportFileSize ? formatBytes(activeProto.passportFileSize) : undefined
@@ -410,7 +393,11 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
           }
         />
       ) : canUploadPassport ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface-muted px-4 py-6 text-center">
+        <Panel
+          tone="dashed"
+          padding="none"
+          className="flex flex-col items-center gap-2 px-4 py-6 text-center"
+        >
           <FileButton
             accept={ALLOWED_EXTENSIONS}
             size="md"
@@ -424,7 +411,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
           <p className="text-xs text-fg-muted">
             {t('protocols.fileHints', 'PDF, Word (.docx, .doc), PNG, JPEG (maksimal 20 MB)')}
           </p>
-        </div>
+        </Panel>
       ) : (
         <p className="text-sm text-fg-muted">
           {t('protocols.passportMissing', 'Pasport yuklanmagan')}
@@ -490,7 +477,11 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
           loadingBlock
         ) : activeProto ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-muted px-4 py-3">
+            <Panel
+              tone="soft"
+              padding="lg"
+              className="flex flex-wrap items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-fg">
                   {roleLabel(activeProto.protocolRole)}
@@ -503,7 +494,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                   {new Date(activeProto.createdAt).toLocaleDateString()}
                 </span>
               )}
-            </div>
+            </Panel>
 
             {activeProto.status === 'rejected' && activeProto.rejectionReason && (
               <Alert
@@ -521,7 +512,12 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
             )}
 
             {(activeProto.analysisDate || activeProto.status !== 'draft') && (
-              <dl className="grid grid-cols-1 gap-2 rounded-lg border border-line px-4 py-3 text-sm sm:grid-cols-2">
+              <Panel
+                as="dl"
+                tone="outline"
+                padding="lg"
+                className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"
+              >
                 <div>
                   <dt className="text-xs text-fg-muted">{t('protocols.equipment.label')}</dt>
                   <dd className="text-fg">
@@ -534,11 +530,11 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                     {activeProto.analysisDate ? formatDate(activeProto.analysisDate) : '—'}
                   </dd>
                 </div>
-              </dl>
+              </Panel>
             )}
 
             {rejections.length > 0 && (
-              <div className="flex flex-col gap-2 rounded-lg border border-danger-line p-4">
+              <Panel tone="danger" padding="lg" className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-fg">
                   {t('protocols.rejectionHistory', { count: rejections.length })}
                 </h3>
@@ -556,7 +552,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                     </li>
                   ))}
                 </ol>
-              </div>
+              </Panel>
             )}
 
             <ProtocolTemperatureInfo protocol={activeProto} />
@@ -582,7 +578,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
               }
             >
               {activeProto.filePath && activeProto.fileName ? (
-                <FileRow
+                <FileItem
                   name={activeProto.fileName}
                   meta={activeProto.fileMime ?? undefined}
                   actions={
@@ -624,7 +620,11 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                   }
                 />
               ) : canUploadMain ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface-muted px-4 py-6 text-center">
+                <Panel
+                  tone="dashed"
+                  padding="none"
+                  className="flex flex-col items-center gap-2 px-4 py-6 text-center"
+                >
                   <FileButton
                     accept={ALLOWED_EXTENSIONS}
                     size="md"
@@ -642,7 +642,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                       'PDF, Word (.docx, .doc), PNG, JPEG (maksimal 20 MB)',
                     )}
                   </p>
-                </div>
+                </Panel>
               ) : (
                 <p className="text-sm text-fg-muted">
                   {t('protocols.noFileAttached', 'Fayl biriktirilmagan')}
@@ -689,7 +689,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
               ) : (
                 <div className="flex flex-col gap-2">
                   {peakFiles.map((f) => (
-                    <FileRow
+                    <FileItem
                       key={f.id}
                       name={f.fileName}
                       meta={`${formatBytes(f.fileSize)} · ${f.uploadedByName ?? f.uploadedBy} · ${formatDateTime(f.createdAt)}`}
@@ -772,7 +772,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                       const canDeleteThisFile =
                         editableStatus && (isLabHead || isAdmin || f.uploadedBy === user?.id);
                       return (
-                        <FileRow
+                        <FileItem
                           key={f.id}
                           name={f.fileName}
                           meta={`${formatBytes(f.fileSize)} · ${f.uploadedByName ?? f.uploadedBy} · ${formatDateTime(f.createdAt)}`}
@@ -863,10 +863,13 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                           equipmentId:
                             effectiveEquipment === UNKNOWN_EQUIPMENT ? null : effectiveEquipment,
                           ...(effectiveDate ? { analysisDate: effectiveDate } : {}),
-                          ...((ndChoice.ndId || activeProto.ndId)
+                          ...(ndChoice.ndId || activeProto.ndId
                             ? {
                                 ndId: ndChoice.ndId || activeProto.ndId,
-                                nAnalyses: Math.min(100, Math.max(1, Number(ndChoice.nAnalyses) || 1)),
+                                nAnalyses: Math.min(
+                                  100,
+                                  Math.max(1, Number(ndChoice.nAnalyses) || 1),
+                                ),
                               }
                             : {}),
                         },
@@ -915,7 +918,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                 <h3 className="text-sm font-semibold text-fg">
                   {t('protocols.signaturesHistory', 'Elektron imzolar tarixi')}
                 </h3>
-                <ul className="divide-y divide-line rounded-lg border border-line">
+                <Panel as="ul" tone="outline" padding="none" className="divide-y divide-line">
                   {activeProtocolDetail.signatures.map((sig) => (
                     <li
                       key={sig.id}
@@ -941,7 +944,7 @@ export function ProtocolSection({ sample }: { sample: SampleDetailDto }) {
                       </span>
                     </li>
                   ))}
-                </ul>
+                </Panel>
               </div>
             )}
           </>

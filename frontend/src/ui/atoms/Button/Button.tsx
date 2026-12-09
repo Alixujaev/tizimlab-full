@@ -11,6 +11,8 @@ export const buttonVariants = {
   ghost: 'text-fg-muted enabled:hover:bg-surface-sunken enabled:hover:text-fg',
   danger: 'bg-danger text-primary-fg shadow-sm enabled:hover:bg-danger-hover',
   'danger-ghost': 'text-danger-fg enabled:hover:bg-danger-subtle',
+  /** AI amali ("Hujjatdan to'ldirish", "AI'dan so'rash") — gradient, boshqa amallardan darhol ajraladi. */
+  ai: 'bg-ai-gradient text-primary-fg shadow-ai enabled:hover:opacity-90',
 } as const;
 
 export const buttonSizes = {

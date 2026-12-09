@@ -12,8 +12,8 @@ import {
   Button,
   Card,
   FileDropzone,
+  FileItem,
   type FileRejectReason,
-  Icon,
   notify,
   StatusPill,
   type Tone,
@@ -139,37 +139,32 @@ export function PassportSection({ sample }: { sample: SampleDetailDto }) {
     >
       <div className="flex flex-col gap-4">
         {hasFile && (
-          <div className="flex flex-col gap-3 rounded-lg bg-surface-muted px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary-subtle-fg">
-                <Icon name="file-text" size="sm" />
-              </span>
-              <span className="break-all text-sm font-medium text-fg">
-                {sample.passportFileName}
-              </span>
-            </span>
-            <span className="flex flex-wrap gap-1.5">
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon="download"
-                loading={downloading}
-                onClick={() => void handleDownload()}
-              >
-                {t('samples.passport.download')}
-              </Button>
-              {canDelete && (
+          <FileItem
+            name={<span className="break-all">{sample.passportFileName}</span>}
+            actions={
+              <>
                 <Button
-                  variant="danger-ghost"
+                  variant="secondary"
                   size="sm"
-                  leftIcon="trash"
-                  onClick={() => setDeleteOpen(true)}
+                  leftIcon="download"
+                  loading={downloading}
+                  onClick={() => void handleDownload()}
                 >
-                  {t('samples.passport.delete')}
+                  {t('samples.passport.download')}
                 </Button>
-              )}
-            </span>
-          </div>
+                {canDelete && (
+                  <Button
+                    variant="danger-ghost"
+                    size="sm"
+                    leftIcon="trash"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    {t('samples.passport.delete')}
+                  </Button>
+                )}
+              </>
+            }
+          />
         )}
 
         {rejectReason && (

@@ -12,6 +12,8 @@ export interface EmptyStateProps {
   size?: 'sm' | 'md';
   /** Sarlavha elementi: sahifa darajasidagi holat (403/404) uchun `h1`. */
   titleAs?: 'p' | 'h1' | 'h2';
+  /** Uzuq chiziqli ramka — bo'sh ro'yxat/yuklash joyi sifatida (bir xil radius va rang). */
+  bordered?: boolean;
   className?: string;
 }
 
@@ -22,6 +24,7 @@ export function EmptyState({
   action,
   size = 'md',
   titleAs: Title = 'p',
+  bordered = false,
   className,
 }: EmptyStateProps) {
   const { t } = useTranslation();
@@ -30,6 +33,7 @@ export function EmptyState({
       className={cx(
         'flex flex-col items-center justify-center text-center',
         size === 'md' ? 'gap-3 px-6 py-12' : 'gap-2 px-4 py-6',
+        bordered && 'rounded-lg border border-dashed border-line-strong',
         className,
       )}
     >

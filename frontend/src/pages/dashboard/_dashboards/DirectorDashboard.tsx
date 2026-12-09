@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DashboardDto } from '@/types';
-import { type IconName, StatCard, type StatCardProps } from '@/ui';
+import { type IconName, SectionHeader, StatCard, type StatCardProps } from '@/ui';
 import { SampleStatusSection } from './SampleStatusSection';
 
 const OPEN_ORDER = ['draft', 'submitted', 'approved', 'rejected'] as const;
@@ -27,10 +27,15 @@ export function DirectorDashboard({ data }: { data: Extract<DashboardDto, { view
         total={data.totalSamples}
       />
       <section aria-labelledby={headingId} className="flex flex-col gap-3">
-        <h2 id={headingId} className="text-lg font-semibold text-fg">
-          {t('dashboard.openProtocols')}{' '}
-          <span className="font-normal text-fg-muted">({data.openProtocolsTotal})</span>
-        </h2>
+        <SectionHeader
+          id={headingId}
+          title={
+            <>
+              {t('dashboard.openProtocols')}{' '}
+              <span className="font-normal text-fg-muted">({data.openProtocolsTotal})</span>
+            </>
+          }
+        />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {OPEN_ORDER.map((s) => (
             <StatCard

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '@/lib/date';
 import type { SampleTrackingDto } from '@/types';
-import { EmptyState, Icon } from '@/ui';
+import { EmptyState, Icon, Panel } from '@/ui';
 import { SampleStatusBadge } from './SampleStatusBadge';
 
 interface SampleTrackingTimelineProps {
@@ -56,12 +56,12 @@ export function SampleTrackingTimeline({ tracking }: SampleTrackingTimelineProps
                   </div>
                 )}
                 {event.reason && (
-                  <p className="mt-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-xs text-fg">
+                  <Panel as="p" tone="warning" padding="sm" className="mt-2 text-xs text-fg">
                     <span className="font-medium text-warning-fg">
                       {t('samples.reason', 'Sabab')}:
                     </span>{' '}
                     {event.reason}
-                  </p>
+                  </Panel>
                 )}
               </div>
               <time

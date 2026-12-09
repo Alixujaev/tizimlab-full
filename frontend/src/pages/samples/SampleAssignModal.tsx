@@ -4,7 +4,7 @@ import { toApiError } from '@/api/client';
 import { useUsersQuery } from '@/hooks/useAdminUsers';
 import { useAssignSampleMutation } from '@/hooks/useSamples';
 import type { SampleDto } from '@/types';
-import { Alert, Button, FormField, Modal, Select, Skeleton } from '@/ui';
+import { Alert, Button, FormField, Modal, Panel, Select, Skeleton } from '@/ui';
 
 interface SampleAssignModalProps {
   open: boolean;
@@ -96,7 +96,7 @@ export function SampleAssignModal({ open, onClose, sample }: SampleAssignModalPr
       <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         {error && <Alert tone="danger">{error}</Alert>}
 
-        <div className="rounded-lg border border-line bg-surface-muted px-4 py-3 text-sm">
+        <Panel tone="muted" padding="lg" className="text-sm">
           <p className="font-semibold text-fg">{sample.substanceName}</p>
           {sample.lotNumber && (
             <p className="text-xs text-fg-muted">
@@ -108,7 +108,7 @@ export function SampleAssignModal({ open, onClose, sample }: SampleAssignModalPr
               {t('samples.serialNumber', 'Seriya')}: {sample.serialNumber}
             </p>
           )}
-        </div>
+        </Panel>
 
         <FormField
           id="assign-chemist-select"

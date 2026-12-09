@@ -1,3 +1,6 @@
+export * from './AiBadge';
+export * from './AiMark';
+export * from './AiThinking';
 export * from './Avatar';
 export * from './Badge';
 export * from './Button';

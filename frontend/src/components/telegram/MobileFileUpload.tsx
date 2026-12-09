@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { telegramHaptic, telegramOpenLink } from '@/lib/telegram';
-import { Alert, Button, Card, FileButton, Icon } from '@/ui';
+import { Alert, Button, Card, FileButton, Icon, Panel } from '@/ui';
 
 export const MAX_MOBILE_FILE_BYTES = 20 * 1024 * 1024; // 20 MB (D-06)
 export const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png'];
@@ -41,10 +41,7 @@ export function MobileFileUpload({
   const validateFile = (file: File): string | null => {
     // 1) Hajm tekshiruvi (20MB)
     if (file.size > MAX_MOBILE_FILE_BYTES) {
-      return t(
-        'files.errors.sizeTooLarge',
-        "Fayl hajmi 20MB dan oshmasligi kerak",
-      );
+      return t('files.errors.sizeTooLarge', 'Fayl hajmi 20MB dan oshmasligi kerak');
     }
 
     // 2) Format tekshiruvi
@@ -103,22 +100,13 @@ export function MobileFileUpload({
   return (
     <Card className={`p-4 flex flex-col gap-3 ${className ?? ''}`}>
       <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-semibold text-fg">
-          {t('files.uploadTitle', 'Fayl yuklash')}
-        </h3>
+        <h3 className="text-sm font-semibold text-fg">{t('files.uploadTitle', 'Fayl yuklash')}</h3>
         <p className="text-xs text-fg-muted">
-          {t(
-            'files.uploadHint',
-            'PDF, DOC, DOCX, JPEG, PNG (maksimal 20MB)',
-          )}
+          {t('files.uploadHint', 'PDF, DOC, DOCX, JPEG, PNG (maksimal 20MB)')}
         </p>
       </div>
 
-      {error && (
-        <Alert tone="danger">
-          {error}
-        </Alert>
-      )}
+      {error && <Alert tone="danger">{error}</Alert>}
 
       {uploading && (
         <div className="flex flex-col gap-1.5 py-2">
@@ -169,7 +157,7 @@ export function MobileFileUpload({
       </div>
 
       {currentUrl && (
-        <div className="mt-2 flex items-center justify-between rounded-lg border border-line bg-surface-muted p-2.5">
+        <Panel tone="muted" padding="sm" className="mt-2 flex items-center justify-between">
           <div className="flex items-center gap-2 truncate">
             <Icon name="file-text" size="sm" className="text-primary shrink-0" />
             <span className="truncate text-xs font-medium text-fg">
@@ -185,7 +173,7 @@ export function MobileFileUpload({
           >
             {t('common.open', 'Ochish')}
           </Button>
-        </div>
+        </Panel>
       )}
     </Card>
   );
