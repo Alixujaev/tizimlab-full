@@ -31,6 +31,19 @@ ufw --force enable
 systemctl enable --now fail2ban
 timedatectl set-timezone Asia/Tashkent
 
+# Swap: serverda `npm run build` (tsc + vite) xotirani tig'izlaydi; 8 GB RAM'li VPS'da OOM bo'lmasligi uchun
+if ! swapon --show | grep -q /swapfile; then
+  if [ ! -f /swapfile ]; then
+    fallocate -l 4G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=4096
+    chmod 600 /swapfile
+    mkswap /swapfile
+  fi
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+sysctl -w vm.swappiness=10 >/dev/null
+echo 'vm.swappiness=10' > /etc/sysctl.d/99-tizimlab-swap.conf
+
 log "2/8 Node.js ${NODE_MAJOR} + pm2"
 if ! node -v 2>/dev/null | grep -q "^v${NODE_MAJOR}\."; then
   curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash -
