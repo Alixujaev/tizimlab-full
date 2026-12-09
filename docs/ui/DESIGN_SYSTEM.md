@@ -34,6 +34,7 @@ frontend/src/
 | Chiziq | `--tl-line`, `--tl-line-strong` | `border-line`, `border-line-strong` |
 | Asosiy | `--tl-primary`, `-hover`, `-fg`, `-subtle`, `-subtle-fg`, `-line` | `bg-primary`, `text-primary-fg`, `bg-primary-subtle` ... |
 | Semantik | `success` · `warning` · `danger` · `info` · `accent` × (`""`, `-subtle`, `-fg`, `-line`) | `bg-success-subtle`, `text-danger-fg`, `border-warning-line` ... |
+| AI | `--tl-ai`, `-subtle`, `-fg`, `-line`, `-from/-to` (gradient), `-surface-from/-to`, `-glow` | `bg-ai-subtle`, `text-ai-fg`, `border-ai-line`, `bg-ai-gradient`, `bg-ai-surface`, `text-ai-gradient`, `shadow-ai` |
 | Boshqa | `--tl-focus`, `--tl-overlay`, `--tl-skeleton` | `outline-focus`, `bg-overlay`, `bg-skeleton` |
 | Tipografiya | `--tl-font-sans` (tizim shrifti, yuklanmaydi), `--tl-text-xs … 3xl` + `--tl-leading-*` | `text-xs … text-3xl` |
 | O'lcham | `--tl-space-unit` (0.25rem), `--tl-radius-sm … 2xl` | `p-4`, `gap-3`, `rounded-lg` |
@@ -57,7 +58,7 @@ frontend/src/
 
 | Komponent | Qachon | Muhim props |
 | --- | --- | --- |
-| `Button` | Har qanday amal | `variant` primary/secondary/ghost/danger/danger-ghost, `size` sm/md/lg, `loading`, `leftIcon`, `rightIcon` |
+| `Button` | Har qanday amal | `variant` primary/secondary/ghost/danger/danger-ghost/ai (faqat AI amali), `size` sm/md/lg, `loading`, `leftIcon`, `rightIcon` |
 | `IconButton` | Faqat ikonli amal (yopish, tahrirlash) | `icon`, `label` (majburiy), `variant`, `size` |
 | `ButtonLink` | Navigatsiya, ko'rinishi tugma ("Bosh sahifaga", "Ochish") | `to`, `variant`, `size`, `leftIcon` |
 | `Pressable` | Boy mazmunli bosiladigan qator/karta (bildirishnoma, tanlov) | `variant` row/card, `highlighted` |
@@ -77,12 +78,18 @@ frontend/src/
 | `Avatar` | Foydalanuvchi | `name`, `src`, `size` |
 | `Tooltip` | Ikonli tugma/qisqartma izohi | `content` |
 | `Icon` | Ichki SVG to'plami (D-156) | `name`, `size`, `label` |
+| `AiBadge` | AI qiymati belgisi ("✦ AI" + ishonch shkalasi, o'rta/past — "Tekshiring") | `confidence`, `review`, `hideCheck` |
+| `AiMark` | AI gradient belgisi (blok sarlavhasi, javob avatari, tarix) | `size`, `active`, `circle` |
+| `AiThinking` | AI javobini kutish (`role=status`, shimmer matn + nuqtalar) | `size` |
 
 ### Molekulalar
 
 | Komponent | Qachon |
 | --- | --- |
 | `FormField` | Har bir forma maydoni: label, hint, inline xato; ichidagi elementga id/aria avtomatik |
+| `Panel` | Karta/modal ichidagi blok yoki qator: `tone` muted/outline/surface/sunken/dashed/warning/danger/soft, `padding` none/sm/md/lg, `title`, `as` — qo'lda `rounded-* border bg-*` yozilmaydi |
+| `FileItem` | Yuklangan fayl qatori (ikon, nom, meta, amallar) |
+| `AiPanel` | Har qanday AI bloki: ekstraksiya, taklif, kopilot javobi (`busy` — progress chizig'i) |
 | `Alert` | Sahifa/forma ichidagi xabar (server xatosi, ogohlantirish); `danger`/`warning` — `role=alert` |
 | `DescriptionList` | Tafsilot maydonlari (yorliq → qiymat), bo'sh qiymat "—" | `items`, `columns` |
 | `Modal` | Diqqatni to'liq talab qiladigan forma/tafsilot (`size` sm–xl) |
@@ -108,6 +115,7 @@ frontend/src/
 | `Card` | Mazmun bloki (bo'lim, forma) |
 | `StatCard` | Dashboard ko'rsatkichi |
 | `PageSkeleton` | Sahifa yuklanishi shakli (`list`, `detail`, `cards`) |
+| `SectionHeader` | Sahifa ichidagi bo'lim sarlavhasi (kartadan tashqarida) — doim h2 `text-lg` |
 
 ## 4. Sahifa andozasi
 
@@ -158,3 +166,12 @@ Test: `frontend/tests/lint-ui.test.ts`.
   `--color-*: initial` — standart palitra umuman kompilyatsiya qilinmaydi.
 - `frontend/tests/i18n-keys.test.ts` — koddagi har bir statik `t('...')` kaliti uz/ru/en uchalasida bor.
 - Select bilan testlarda `selectOption(user, combobox, value)` (`tests/helpers.tsx`).
+
+## 9. AI vizual tili
+
+AI bilan bog'liq har bir joy (hujjatdan to'ldirish, ND talablarini aniqlash, peak ekstraksiyasi, katalog taklifi,
+OOS kopilot, tarixdagi AI voqealari, kompaniya AI sozlamasi) bir xil ko'rinadi:
+
+- AI amali — `Button variant="ai" leftIcon="sparkles"`; AI bloki — `AiPanel`; kutish — `AiThinking` (spinner/oddiy matn emas).
+- AI qiymati — `AiBadge confidence={...}`; AI to'ldirgan maydon foni `ai-subtle`, past/o'rta ishonchda `warning-subtle`.
+- `accent` (binafsha) toifa belgilari uchun qoladi; AI uchun faqat `ai` tokenlari.

@@ -7,7 +7,7 @@ import {
   useUserPermissionsQuery,
 } from '@/hooks/useAdminUsers';
 import type { AdminUserDto } from '@/types';
-import { Alert, Badge, Button, Checkbox, Modal, Skeleton } from '@/ui';
+import { Alert, Badge, Button, Checkbox, Modal, Panel, Skeleton } from '@/ui';
 
 interface PermissionsModalProps {
   open: boolean;
@@ -103,7 +103,7 @@ export function PermissionsModal({ open, onClose, user }: PermissionsModalProps)
         ) : (
           <div className="flex flex-col gap-3">
             {Object.entries(grouped).map(([group, keys]) => (
-              <fieldset key={group} className="rounded-lg border border-line p-3">
+              <Panel key={group} as="fieldset" tone="outline" padding="md">
                 <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">
                   {t(`permissions.groups.${group}`)}
                 </legend>
@@ -133,7 +133,7 @@ export function PermissionsModal({ open, onClose, user }: PermissionsModalProps)
                     );
                   })}
                 </ul>
-              </fieldset>
+              </Panel>
             ))}
           </div>
         )}

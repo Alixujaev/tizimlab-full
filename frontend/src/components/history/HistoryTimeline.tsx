@@ -3,7 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { useHistoryQuery } from '@/hooks/useAi';
 import { formatDateTime } from '@/lib/date';
 import type { AiReviewChange, HistoryEntity, HistoryItemDto, HistoryItemType } from '@/types';
-import { Badge, EmptyState, ErrorState, Icon, type IconName, Skeleton, type Tone } from '@/ui';
+import {
+  AiBadge,
+  AiMark,
+  EmptyState,
+  ErrorState,
+  Icon,
+  type IconName,
+  Panel,
+  Skeleton,
+  type Tone,
+} from '@/ui';
 
 /** AI review maydon kalitlari → mavjud forma yorliqlari (D-189: "maydon: AI qiymati → yakuniy qiymat"). */
 const FIELD_LABELS: Record<HistoryEntity, Record<string, string>> = {
@@ -42,11 +52,11 @@ const TYPE_META: Record<HistoryItemType, { icon: IconName; tone: Tone }> = {
   protocol_rejected: { icon: 'x-circle', tone: 'danger' },
   consumption: { icon: 'beaker', tone: 'info' },
   consumption_reviewed: { icon: 'check-circle', tone: 'info' },
-  ai_review: { icon: 'file-text', tone: 'primary' },
+  ai_review: { icon: 'sparkles', tone: 'ai' },
   reagent_transaction: { icon: 'package', tone: 'neutral' },
   reagent_approval: { icon: 'check', tone: 'success' },
   nd_status: { icon: 'file-text', tone: 'neutral' },
-  nd_ai_extract: { icon: 'file-text', tone: 'primary' },
+  nd_ai_extract: { icon: 'sparkles', tone: 'ai' },
 };
 
 const FALLBACK_META: { icon: IconName; tone: Tone } = { icon: 'clock', tone: 'neutral' };
@@ -55,9 +65,9 @@ const str = (v: unknown): string => (v === null || v === undefined ? '' : String
 
 function Reason({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <p className="mt-1.5 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-xs text-fg">
+    <Panel as="p" tone="warning" padding="sm" className="mt-1.5 text-xs text-fg">
       <span className="font-medium text-warning-fg">{label}:</span> {children}
-    </p>
+    </Panel>
   );
 }
 
@@ -260,19 +270,20 @@ export function HistoryTimeline({ entity, id }: { entity: HistoryEntity; id: str
       {data.map((item) => {
         const meta = TYPE_META[item.type] ?? FALLBACK_META;
         const { title, body } = render(item);
+        const isAi = item.type === 'ai_review' || item.type === 'nd_ai_extract';
         return (
           <li key={item.id} className="flex gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-fg-muted">
-              <Icon name={meta.icon} size="sm" />
-            </span>
+            {isAi ? (
+              <AiMark circle />
+            ) : (
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-fg-muted">
+                <Icon name={meta.icon} size="sm" />
+              </span>
+            )}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-fg">{title}</span>
-                {item.type === 'ai_review' || item.type === 'nd_ai_extract' ? (
-                  <Badge size="sm" tone={meta.tone}>
-                    {t('ai.badge')}
-                  </Badge>
-                ) : null}
+                {isAi && <AiBadge />}
               </div>
               <p className="text-xs text-fg-subtle">
                 <time dateTime={item.at} className="tabular-nums">

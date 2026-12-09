@@ -22,6 +22,7 @@ import {
   EmptyState,
   PageHeader,
   PageSkeleton,
+  SectionHeader,
 } from '@/ui';
 import { CreateCheckpointModal } from './CreateCheckpointModal';
 import { RecordResultsModal } from './RecordResultsModal';
@@ -159,15 +160,12 @@ export function StabilityDetailPage() {
       </Card>
 
       <section aria-labelledby="stability-checkpoints" className="flex flex-col gap-4">
-        <h2 id="stability-checkpoints" className="text-lg font-semibold text-fg">
-          {t('stability.checkpoints')} ({study.checkpoints.length})
-        </h2>
+        <SectionHeader
+          id="stability-checkpoints"
+          title={`${t('stability.checkpoints')} (${study.checkpoints.length})`}
+        />
         {study.checkpoints.length === 0 ? (
-          <EmptyState
-            icon="clock"
-            title={t('stability.noCheckpoints')}
-            className="rounded-xl border border-dashed border-line-strong"
-          />
+          <EmptyState icon="clock" title={t('stability.noCheckpoints')} bordered />
         ) : (
           study.checkpoints.map((cp) => {
             const canRecord = canRecordCheckpoint(cp);

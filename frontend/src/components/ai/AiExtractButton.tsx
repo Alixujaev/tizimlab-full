@@ -7,7 +7,7 @@ import i18n from '@/i18n';
 import { errorMessage } from '@/lib/queryClient';
 import { useAuthStore } from '@/store/authStore';
 import type { AiDocumentKind, AiExtractionDto } from '@/types';
-import { Alert, FileButton } from '@/ui';
+import { AiPanel, AiThinking, Alert, FileButton } from '@/ui';
 import { isPoorQuality } from './useAiFill';
 
 /** Rasm (kamera) yoki PDF — mobil brauzer tanlovida kamera ham taklif qilinadi. */
@@ -62,20 +62,25 @@ export function AiExtractButton({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-dashed border-primary-line bg-primary-subtle p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-primary-subtle-fg">{t('ai.hint')}</p>
+    <AiPanel
+      size="sm"
+      title={t('ui.ai.assistant')}
+      description={t('ai.hint')}
+      busy={mutation.isPending}
+      actions={
         <FileButton
+          variant="ai"
           accept={AI_ACCEPT}
-          leftIcon="file-text"
+          leftIcon="sparkles"
           loading={mutation.isPending}
           onSelect={run}
         >
           {t('ai.fillFromDocument')}
         </FileButton>
-      </div>
-      {mutation.isPending && <p className="text-xs text-fg-muted">{t('ai.reading')}</p>}
+      }
+    >
+      {mutation.isPending && <AiThinking>{t('ai.reading')}</AiThinking>}
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
-    </div>
+    </AiPanel>
   );
 }

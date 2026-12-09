@@ -16,6 +16,7 @@ import {
   IconButton,
   Input,
   Modal,
+  Panel,
   Select,
   Skeleton,
   Textarea,
@@ -327,16 +328,19 @@ export function SubstanceFormModal({ open, onClose, substance }: SubstanceFormMo
                   'substances.noParametersYet',
                   'Hozircha parametrlar qo‘shilmagan. Yuqoridagi tugma orqali qo‘shishingiz mumkin.',
                 )}
-                className="rounded-lg border border-dashed border-line-strong"
+                bordered
               />
             ) : (
               <ol className="flex flex-col gap-3">
                 {parameters.map((param, index) => {
                   const paramError = errors.parameters?.[index];
                   return (
-                    <li
+                    <Panel
                       key={index}
-                      className="flex flex-col gap-3 rounded-lg border border-line bg-surface-muted p-3"
+                      as="li"
+                      tone="muted"
+                      padding="md"
+                      className="flex flex-col gap-3"
                     >
                       <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-12">
                         <FormField
@@ -429,7 +433,7 @@ export function SubstanceFormModal({ open, onClose, substance }: SubstanceFormMo
                         />
                       </FormField>
                       {paramError?.range && <Alert tone="danger">{paramError.range}</Alert>}
-                    </li>
+                    </Panel>
                   );
                 })}
               </ol>

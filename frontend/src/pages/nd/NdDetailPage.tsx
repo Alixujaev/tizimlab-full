@@ -21,6 +21,9 @@ import { useAuthStore } from '@/store/authStore';
 import type { NdExtractionDto } from '@/types';
 import type { FeasibilityReason, NdRequirementDto, NdRequirementInput } from '@/types/p17';
 import {
+  AiBadge,
+  AiPanel,
+  AiThinking,
   Alert,
   Badge,
   Button,
@@ -37,6 +40,7 @@ import {
   notify,
   PageHeader,
   PageSkeleton,
+  Panel,
   Select,
   StatusPill,
 } from '@/ui';
@@ -46,24 +50,13 @@ import { NdStatusPill } from './NdListPage';
 /** P18 (D-182): talab manbasi — AI, AI → tahrirlangan, past/o'rta ishonch ogohlantirishi. */
 function RequirementSourceBadges({ r }: { r: NdRequirementDto }) {
   const { t } = useTranslation();
-  const check = r.aiValue && r.aiValue.confidence !== 'high';
+  const confidence = r.aiValue?.confidence ?? null;
   if (r.source === 'ai') {
-    return (
-      <span className="flex flex-wrap items-center gap-1">
-        <Badge size="sm" tone="primary">
-          {t('ai.badge')}
-        </Badge>
-        {check && (
-          <Badge size="sm" tone="warning" icon="alert-triangle">
-            {t('ai.check')}
-          </Badge>
-        )}
-      </span>
-    );
+    return <AiBadge confidence={confidence} review={Boolean(r.aiValue) && confidence !== 'high'} />;
   }
   if (r.aiValue) {
     return (
-      <Badge size="sm" tone="info">
+      <Badge size="sm" tone="ai" icon="edit">
         {t('nd.ai.edited')}
       </Badge>
     );
@@ -94,9 +87,12 @@ function NdExtractResult({ result }: { result: NdExtractionDto }) {
           </p>
           <ul className="flex flex-col gap-2">
             {result.skipped.map((sk, i) => (
-              <li
+              <Panel
+                as="li"
+                padding="sm"
+                tone="outline"
                 key={`${sk.kind}-${sk.name ?? ''}-${i}`}
-                className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm"
+                className="bg-surface text-sm"
               >
                 <p className="font-medium text-fg">
                   {t('nd.ai.skippedLine', {
@@ -114,7 +110,7 @@ function NdExtractResult({ result }: { result: NdExtractionDto }) {
                     })}
                   </p>
                 )}
-              </li>
+              </Panel>
             ))}
           </ul>
         </div>
@@ -285,14 +281,15 @@ function FeasibilityPanel({ ndId }: { ndId: string }) {
   const { data, isLoading, isError } = useFeasibilityQuery(ndId, count);
 
   return (
-    <Card>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-sm font-semibold text-fg">{t('nd.feasibility.title')}</h2>
+    <Card
+      title={t('nd.feasibility.title')}
+      actions={
         <FormField id="feasibility-n" label={t('nd.feasibility.analyses')} className="w-36">
           <Input type="number" min="1" max="100" value={n} onChange={(e) => setN(e.target.value)} />
         </FormField>
-      </div>
-      <div className="mt-4 flex flex-col gap-3">
+      }
+    >
+      <div className="flex flex-col gap-3">
         {isLoading && <p className="text-sm text-fg-muted">{t('common.loading')}</p>}
         {isError && <Alert tone="danger">{t('common.loadError')}</Alert>}
         {data && (
@@ -540,40 +537,48 @@ export function NdDetailPage() {
                 {t('nd.uploadFile')}
               </FileButton>
             )}
-            {canExtract && (
-              <Button
-                size="sm"
-                leftIcon="file-text"
-                loading={extract.isPending}
-                onClick={runExtract}
-              >
-                {t('nd.ai.extract')}
-              </Button>
-            )}
           </div>
         </div>
-        {canExtract && <p className="mt-2 text-xs text-fg-muted">{t('nd.ai.hint')}</p>}
-        {extract.isPending && <p className="mt-2 text-xs text-fg-muted">{t('ai.reading')}</p>}
-        {(extractError || extractResult) && (
-          <div className="mt-3">
+        {(canExtract || extractError || extractResult) && (
+          <AiPanel
+            className="mt-4"
+            title={t('ui.ai.assistant')}
+            description={t('nd.ai.hint')}
+            busy={extract.isPending}
+            actions={
+              canExtract && (
+                <Button
+                  variant="ai"
+                  size="sm"
+                  leftIcon="sparkles"
+                  loading={extract.isPending}
+                  onClick={runExtract}
+                >
+                  {t('nd.ai.extract')}
+                </Button>
+              )
+            }
+          >
+            {extract.isPending && <AiThinking>{t('ai.reading')}</AiThinking>}
             {extractError ? (
               <Alert tone="danger">{extractError}</Alert>
             ) : (
               extractResult && <NdExtractResult result={extractResult} />
             )}
-          </div>
+          </AiPanel>
         )}
       </Card>
 
-      <Card>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-fg">{t('nd.requirements')}</h2>
-          {editable && (
+      <Card
+        title={t('nd.requirements')}
+        actions={
+          editable && (
             <Button size="sm" leftIcon="plus" onClick={() => setModal({ open: true, req: null })}>
               {t('nd.addRequirement')}
             </Button>
-          )}
-        </div>
+          )
+        }
+      >
         <DataTable
           caption={t('nd.requirements')}
           columns={columns}

@@ -17,6 +17,7 @@ import {
   FormField,
   Input,
   Modal,
+  Panel,
 } from '@/ui';
 
 interface SensorConfigModalProps {
@@ -146,10 +147,13 @@ export function SensorConfigModal({ open, onClose, sensors }: SensorConfigModalP
       <div className="flex flex-col gap-4">
         {!isFormOpen && error && <Alert tone="danger">{error}</Alert>}
         {isFormOpen && (
-          <form
+          <Panel
             onSubmit={handleSave}
             noValidate
-            className="flex flex-col gap-4 rounded-lg border border-line bg-surface-muted p-4"
+            as="form"
+            tone="muted"
+            padding="lg"
+            className="flex flex-col gap-4"
           >
             <h3 className="text-sm font-semibold text-fg">
               {editingSensor ? t('temperature.editSensor') : t('temperature.newSensor')}
@@ -226,13 +230,18 @@ export function SensorConfigModal({ open, onClose, sensors }: SensorConfigModalP
                 {t('temperature.save')}
               </Button>
             </div>
-          </form>
+          </Panel>
         )}
 
         {sensors.length === 0 ? (
           <EmptyState size="sm" icon="thermometer" title={t('temperature.noSensors')} />
         ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+          <Panel
+            as="ul"
+            tone="outline"
+            padding="none"
+            className="divide-y divide-line overflow-hidden"
+          >
             {sensors.map((sensor) => (
               <li
                 key={sensor.id}
@@ -270,7 +279,7 @@ export function SensorConfigModal({ open, onClose, sensors }: SensorConfigModalP
                 </div>
               </li>
             ))}
-          </ul>
+          </Panel>
         )}
       </div>
 

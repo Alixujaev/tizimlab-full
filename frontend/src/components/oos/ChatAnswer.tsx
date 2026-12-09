@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { formatDate } from '@/lib/date';
+import { formatDate, formatDateTime } from '@/lib/date';
 import type { ChatMessageDto, ChatSourceDto } from '@/types';
-import { Alert, Badge, Button, Icon } from '@/ui';
+import { AiPanel, Alert, Badge, Button, Icon, Panel } from '@/ui';
 import { PeakComparisonTable } from './PeakComparisonTable';
 
 /** Manba belgisi [S1]: ilova ichidagi havola (bo'lsa), aks holda oddiy belgi. */
@@ -37,13 +37,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2 rounded-lg border border-line p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-fg">{title}</h4>
-        {aside}
-      </div>
+    <Panel as="section" tone="surface" title={title} titleAs="h4" actions={aside}>
       {children}
-    </section>
+    </Panel>
   );
 }
 
@@ -72,18 +68,22 @@ export function ChatAnswer({ message }: { message: ChatMessageDto }) {
   const comparisons = message.peakComparison ?? [];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge size="sm" tone="primary" icon="info">
-          {t('oos.answer.aiBadge')}
-        </Badge>
-        {message.retrievalMode === 'fts_only' && (
-          <Badge size="sm" tone="neutral" icon="search">
-            {t('oos.answer.ftsOnly')}
+    <AiPanel
+      title={t('ui.ai.assistant')}
+      description={formatDateTime(message.createdAt)}
+      actions={
+        <>
+          <Badge size="sm" tone="ai" icon="sparkles">
+            {t('oos.answer.aiBadge')}
           </Badge>
-        )}
-      </div>
-
+          {message.retrievalMode === 'fts_only' && (
+            <Badge size="sm" tone="neutral" icon="search">
+              {t('oos.answer.ftsOnly')}
+            </Badge>
+          )}
+        </>
+      }
+    >
       {/* (a) Ichki bazadan topilganlar */}
       <Section title={t('oos.answer.internal')}>
         {a.internalFound && a.internal_findings.length > 0 ? (
@@ -123,7 +123,7 @@ export function ChatAnswer({ message }: { message: ChatMessageDto }) {
         ) : (
           <ul className="flex flex-col gap-2">
             {a.probable_causes.map((c, i) => (
-              <li key={i} className="flex flex-col gap-1 rounded-md bg-surface-muted px-3 py-2">
+              <Panel as="li" key={i} tone="soft" padding="sm" className="flex flex-col gap-1">
                 <span className="text-sm text-fg">{c.cause}</span>
                 <span className="flex flex-wrap items-center gap-1">
                   {c.basis === 'internal' ? (
@@ -141,7 +141,7 @@ export function ChatAnswer({ message }: { message: ChatMessageDto }) {
                     </Badge>
                   )}
                 </span>
-              </li>
+              </Panel>
             ))}
           </ul>
         )}
@@ -195,9 +195,12 @@ export function ChatAnswer({ message }: { message: ChatMessageDto }) {
           {sourcesOpen && (
             <ul className="flex flex-col gap-2">
               {message.sources.map((s) => (
-                <li
+                <Panel
+                  as="li"
                   key={s.ref}
-                  className="flex flex-col gap-1 rounded-md border border-line px-3 py-2"
+                  tone="surface"
+                  padding="sm"
+                  className="flex flex-col gap-1"
                 >
                   <span className="flex flex-wrap items-center gap-2 text-sm">
                     <SourceChip refId={s.ref} source={s} />
@@ -215,17 +218,22 @@ export function ChatAnswer({ message }: { message: ChatMessageDto }) {
                       .join(' · ')}
                   </span>
                   <p className="whitespace-pre-line text-xs text-fg-muted">{s.excerpt}</p>
-                </li>
+                </Panel>
               ))}
             </ul>
           )}
         </div>
       )}
 
-      <p className="flex items-start gap-2 rounded-md bg-surface-sunken px-3 py-2 text-xs text-fg-muted">
+      <Panel
+        as="p"
+        tone="surface"
+        padding="sm"
+        className="flex items-start gap-2 text-xs text-fg-muted"
+      >
         <Icon name="shield" size="sm" className="mt-0.5 shrink-0" />
         <span>{t('oos.answer.disclaimer')}</span>
-      </p>
-    </div>
+      </Panel>
+    </AiPanel>
   );
 }

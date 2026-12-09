@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DashboardDto } from '@/types';
-import { StatCard } from '@/ui';
+import { SectionHeader, StatCard } from '@/ui';
 import { SampleStatusSection } from './SampleStatusSection';
 
 /** D-33: lab_head (va admin) — biriktirish va tasdiq kutayotganlar, kompaniya namunalari. */
@@ -11,9 +11,7 @@ export function LabHeadDashboard({ data }: { data: Extract<DashboardDto, { view:
   return (
     <>
       <section aria-labelledby={headingId} className="flex flex-col gap-3">
-        <h2 id={headingId} className="text-lg font-semibold text-fg">
-          {t('dashboard.needsAttention')}
-        </h2>
+        <SectionHeader id={headingId} title={t('dashboard.needsAttention')} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label={t('dashboard.pendingAssignment')}

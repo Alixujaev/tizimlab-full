@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useCreateManualReadingMutation } from '@/hooks/useTemperature';
 import { errorMessage } from '@/lib/queryClient';
 import type { SensorConfigDto } from '@/types';
-import { Alert, Button, FormField, Input, Modal, Select } from '@/ui';
+import { Alert, Button, FormField, Input, Modal, Panel, Select } from '@/ui';
 
 interface ManualReadingModalProps {
   open: boolean;
@@ -95,7 +95,7 @@ export function ManualReadingModal({
           />
         </FormField>
         {selectedSensor && (
-          <div className="rounded-lg border border-line bg-surface-muted px-4 py-3 text-xs text-fg-muted">
+          <Panel tone="muted" padding="lg" className="text-xs text-fg-muted">
             <p>
               <strong className="mr-1 text-fg">{t('temperature.tempRange')}:</strong>
               {selectedSensor.tempMin} – {selectedSensor.tempMax}
@@ -106,7 +106,7 @@ export function ManualReadingModal({
                 {selectedSensor.humidityMin} – {selectedSensor.humidityMax}
               </p>
             )}
-          </div>
+          </Panel>
         )}
         <div className="grid grid-cols-2 gap-4">
           <FormField label={t('temperature.temperature')} required error={fieldErrors.temperature}>

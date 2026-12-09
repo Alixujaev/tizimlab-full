@@ -13,8 +13,10 @@ import {
   useUploadChatAttachmentMutation,
 } from '@/hooks/useOos';
 import { formatDateTime } from '@/lib/date';
-import type { ChatMessageDto, OosPeakFileRef } from '@/types';
+import type { OosPeakFileRef } from '@/types';
 import {
+  AiPanel,
+  AiThinking,
   Alert,
   Button,
   Checkbox,
@@ -25,7 +27,6 @@ import {
   Input,
   Select,
   Skeleton,
-  Spinner,
   Textarea,
 } from '@/ui';
 import { ChatAnswer } from './ChatAnswer';
@@ -41,13 +42,14 @@ export function AiOffNotice() {
   );
 }
 
-function UserBubble({ m }: { m: ChatMessageDto }) {
+/** Foydalanuvchi savoli — chat pufakchasi (yuborilgan va kutilayotgan savol uchun bir xil ko'rinish). */
+function UserBubble({ content, createdAt }: { content: string; createdAt?: string }) {
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="max-w-full rounded-lg bg-primary-subtle px-3 py-2 text-sm whitespace-pre-line break-words text-primary-subtle-fg sm:max-w-prose">
-        {m.content}
+      <div className="max-w-full rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm whitespace-pre-line break-words text-primary-fg shadow-sm sm:max-w-prose">
+        {content}
       </div>
-      <span className="text-xs text-fg-muted">{formatDateTime(m.createdAt)}</span>
+      {createdAt && <span className="text-xs text-fg-muted">{formatDateTime(createdAt)}</span>}
     </div>
   );
 }
@@ -136,18 +138,20 @@ export function ChatThread({
         <ol className="flex flex-col gap-4" aria-label={t('oos.chat.messages')}>
           {session.messages.map((m) => (
             <li key={m.id}>
-              {m.role === 'user' ? <UserBubble m={m} /> : <ChatAnswer message={m} />}
+              {m.role === 'user' ? (
+                <UserBubble content={m.content} createdAt={m.createdAt} />
+              ) : (
+                <ChatAnswer message={m} />
+              )}
             </li>
           ))}
           {pending && (
-            <li className="flex flex-col gap-2">
-              <div className="self-end rounded-lg bg-primary-subtle px-3 py-2 text-sm whitespace-pre-line text-primary-subtle-fg">
-                {pending}
-              </div>
-              <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
-                <Spinner size="sm" inline />
-                {t('oos.chat.thinking')}
-              </p>
+            <li className="flex flex-col gap-4">
+              <UserBubble content={pending} />
+              <AiPanel busy size="sm">
+                <AiThinking size="md">{t('oos.chat.thinking')}</AiThinking>
+                <Skeleton variant="text" lines={2} />
+              </AiPanel>
             </li>
           )}
         </ol>
@@ -252,6 +256,7 @@ export function ChatThread({
           <div className="flex justify-end">
             <Button
               type="submit"
+              variant="ai"
               leftIcon="send"
               loading={send.isPending}
               disabled={!trimmed || tooLong}

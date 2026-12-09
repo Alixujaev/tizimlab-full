@@ -12,6 +12,7 @@ import { formatDateTime } from '@/lib/date';
 import { useAuthStore } from '@/store/authStore';
 import type { OosCaseDto, OosStatus } from '@/types';
 import {
+  AiMark,
   Button,
   ButtonLink,
   Card,
@@ -106,7 +107,12 @@ export function OosListPage() {
               </ButtonLink>
             )}
             {canWrite && (
-              <Button leftIcon="plus" loading={create.isPending} onClick={newQuestion}>
+              <Button
+                variant="ai"
+                leftIcon="sparkles"
+                loading={create.isPending}
+                onClick={newQuestion}
+              >
                 {t('oos.chat.newQuestion')}
               </Button>
             )}
@@ -165,6 +171,7 @@ export function OosListPage() {
             {freeSessions.map((s) => (
               <li key={s.id}>
                 <Pressable onClick={() => void navigate(`/oos/chat/${s.id}`)}>
+                  <AiMark size="sm" />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium text-fg">
                       {s.title ?? t('oos.chat.sessionFrom', { date: formatDateTime(s.createdAt) })}

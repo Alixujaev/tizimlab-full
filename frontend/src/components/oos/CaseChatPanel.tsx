@@ -4,7 +4,7 @@ import { useAiEnabled } from '@/hooks/useAi';
 import { useChatSessionsQuery, useCreateChatSessionMutation } from '@/hooks/useOos';
 import { formatDateTime } from '@/lib/date';
 import type { OosPeakFileRef } from '@/types';
-import { Button, Card, EmptyState, ErrorState, FormField, Select, Skeleton } from '@/ui';
+import { AiMark, Button, Card, EmptyState, ErrorState, FormField, Select, Skeleton } from '@/ui';
 import { AiOffNotice, ChatThread } from './ChatThread';
 
 /** OOS ishi bo'yicha AI kopilot: shu ishning suhbatlari, yangi suhbat va savol-javob. */
@@ -32,9 +32,9 @@ export function CaseChatPanel({
 
   const newButton = canWrite && aiEnabled && (
     <Button
-      variant="secondary"
+      variant="ai"
       size="sm"
-      leftIcon="plus"
+      leftIcon="sparkles"
       loading={create.isPending}
       onClick={startNew}
     >
@@ -44,7 +44,12 @@ export function CaseChatPanel({
 
   return (
     <Card
-      title={t('oos.chat.title')}
+      title={
+        <span className="inline-flex items-center gap-2">
+          <AiMark size="sm" />
+          {t('oos.chat.title')}
+        </span>
+      }
       description={t('oos.chat.description')}
       actions={list.length > 0 ? newButton : undefined}
     >
@@ -61,7 +66,7 @@ export function CaseChatPanel({
         ) : (
           <EmptyState
             size="sm"
-            icon="info"
+            icon="sparkles"
             title={t('oos.chat.noSessions')}
             action={newButton || undefined}
           />

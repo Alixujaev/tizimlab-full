@@ -12,6 +12,7 @@ import {
   IconButton,
   Input,
   Modal,
+  Panel,
   Select,
   Skeleton,
 } from '@/ui';
@@ -202,9 +203,12 @@ export function CreateStudyModal({
           </div>
           <ul className="flex max-h-60 flex-col gap-2 overflow-y-auto">
             {parameters.map((p, idx) => (
-              <li
+              <Panel
                 key={idx}
-                className="grid grid-cols-12 items-center gap-2 rounded-lg border border-line bg-surface-muted p-2"
+                as="li"
+                tone="muted"
+                padding="sm"
+                className="grid grid-cols-12 items-center gap-2"
               >
                 <Input
                   size="sm"
@@ -237,7 +241,7 @@ export function CreateStudyModal({
                   className="col-span-2 justify-self-end sm:col-span-1"
                   onClick={() => setParameters((prev) => prev.filter((_, i) => i !== idx))}
                 />
-              </li>
+              </Panel>
             ))}
           </ul>
         </section>
@@ -258,9 +262,12 @@ export function CreateStudyModal({
           </div>
           <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
             {checkpoints.map((cp, idx) => (
-              <li
+              <Panel
                 key={idx}
-                className="grid grid-cols-12 items-center gap-2 rounded-lg border border-line bg-surface-muted p-2"
+                as="li"
+                tone="muted"
+                padding="sm"
+                className="grid grid-cols-12 items-center gap-2"
               >
                 <Input
                   size="sm"
@@ -292,7 +299,7 @@ export function CreateStudyModal({
                   className="col-span-2 justify-self-end sm:col-span-1"
                   onClick={() => setCheckpoints((prev) => prev.filter((_, i) => i !== idx))}
                 />
-              </li>
+              </Panel>
             ))}
           </ul>
         </section>

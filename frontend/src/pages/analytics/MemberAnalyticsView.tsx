@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { AnalyticsPeriod, UserAnalyticsDto } from '@/types';
-import { ChartFrame, DonutChart, EmptyState, Heatmap, LineChart, StackedBar } from '@/ui';
+import { Card, ChartFrame, DonutChart, EmptyState, Heatmap, LineChart, StackedBar } from '@/ui';
 import { useAnalyticsFormat } from './format';
 import { KpiGrid } from './KpiGrid';
 import { MemberSamplesTable } from './MemberSamplesTable';
@@ -135,15 +135,11 @@ export function MemberAnalyticsView({
       {!compact && data && (
         <>
           <MemberSamplesTable userId={data.user.id} period={period} />
-          <section
-            aria-label={t('analytics.sections.activity')}
-            className="rounded-xl border border-line bg-surface p-5 shadow-sm"
-          >
-            <h2 className="text-base font-semibold text-fg">{t('analytics.sections.activity')}</h2>
+          <Card title={t('analytics.sections.activity')}>
             {data.activity.length === 0 ? (
               <EmptyState size="sm" title={t('analytics.activity.empty')} />
             ) : (
-              <ol className="mt-3 flex flex-col divide-y divide-line">
+              <ol className="flex flex-col divide-y divide-line">
                 {data.activity.map((a, i) => (
                   <li
                     key={`${a.at}-${i}`}
@@ -159,7 +155,7 @@ export function MemberAnalyticsView({
                 ))}
               </ol>
             )}
-          </section>
+          </Card>
         </>
       )}
     </div>

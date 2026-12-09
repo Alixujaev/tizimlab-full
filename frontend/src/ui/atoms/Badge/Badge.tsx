@@ -11,6 +11,8 @@ export const toneClasses = {
   danger: 'border-danger-line bg-danger-subtle text-danger-fg',
   info: 'border-info-line bg-info-subtle text-info-fg',
   accent: 'border-accent-line bg-accent-subtle text-accent-fg',
+  /** Faqat AI taklifi/qoralamasi uchun (AiBadge) — oddiy toifa belgisi uchun emas. */
+  ai: 'border-ai-line bg-ai-subtle text-ai-fg',
 } as const;
 
 export const toneDot = {
@@ -21,6 +23,7 @@ export const toneDot = {
   danger: 'bg-danger',
   info: 'bg-info',
   accent: 'bg-accent',
+  ai: 'bg-ai',
 } as const;
 
 export type Tone = keyof typeof toneClasses;

@@ -36,7 +36,7 @@ export function KpiGrid({ kpis, loading = false, sparklines = {} }: KpiGridProps
         return (
           <li
             key={k.key}
-            className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 shadow-sm"
+            className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-surface p-5 shadow-sm"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-sm font-medium text-fg-muted">{label}</span>
@@ -45,7 +45,7 @@ export function KpiGrid({ kpis, loading = false, sparklines = {} }: KpiGridProps
               </MetricInfo>
             </div>
             <span
-              className="text-2xl font-semibold tabular-nums tracking-tight text-fg"
+              className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-fg"
               data-testid={`kpi-${k.key}`}
             >
               {fmt.value(k.value, k.unit)}

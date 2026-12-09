@@ -16,6 +16,7 @@ import {
   EmptyState,
   PageHeader,
   PageSkeleton,
+  Panel,
 } from '@/ui';
 import { PassportSection } from './PassportSection';
 import { ProtocolSection } from './ProtocolSection';
@@ -205,9 +206,14 @@ export function SampleDetailPage() {
                 <h3 className="mb-1.5 text-xs font-medium text-fg-muted">
                   {t('samples.notes', 'Qo‘shimcha izohlar')}
                 </h3>
-                <p className="whitespace-pre-line rounded-lg border border-line bg-surface-muted px-4 py-3 text-sm text-fg">
+                <Panel
+                  as="p"
+                  tone="muted"
+                  padding="lg"
+                  className="whitespace-pre-line text-sm text-fg"
+                >
                   {sample.notes}
-                </p>
+                </Panel>
               </div>
             )}
           </div>
