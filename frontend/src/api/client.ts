@@ -102,7 +102,14 @@ export function refreshAccessToken(): Promise<string> {
   return refreshPromise;
 }
 
-const isAuthRequest = (url?: string) => !!url && url.replace(API_BASE_URL, '').startsWith('/auth/');
+// Telegram WebApp kirishi ham login: uning 401 i "ulanmagan" degani, eskirgan token emas.
+// Refresh qilinsa sessiya tozalanadi, ekran qayta yuklanib webapp-auth yana chaqiriladi — cheksiz sikl.
+const NO_REFRESH_PATHS = ['/telegram/webapp-auth'];
+const isAuthRequest = (url?: string) => {
+  if (!url) return false;
+  const path = url.replace(API_BASE_URL, '');
+  return path.startsWith('/auth/') || NO_REFRESH_PATHS.includes(path);
+};
 
 apiClient.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
