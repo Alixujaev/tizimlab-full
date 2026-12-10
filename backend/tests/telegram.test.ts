@@ -13,7 +13,8 @@ import {
   unlinkByChatId,
   unlinkTelegram,
 } from '../src/modules/telegram/telegram.service.js';
-import { testApp } from './helpers/app.js';
+import type { Env } from '../src/config/env.js';
+import { TEST_ENV, testApp } from './helpers/app.js';
 import { createCompany, createUser, loginAs, setupAuthDb } from './helpers/auth.js';
 import { describeDb } from './helpers/db.js';
 
@@ -601,6 +602,7 @@ describeDb('P11 — Telegram integratsiyasi va bot (TEST_DATABASE_URL)', () => {
     it('webhook siri timingSafeEqual orqali tekshiriladi: header yo\'q, noto\'g\'ri uzunlik, noto\'g\'ri qiymat va to\'g\'ri holatlar', async () => {
       const webhookSecret = 'super-secret-token-1234567890abcdef';
       const mockBot = {
+        isInited: () => true,
         handleUpdate: vi.fn().mockResolvedValue(true),
       };
 
@@ -644,6 +646,35 @@ describeDb('P11 — Telegram integratsiyasi va bot (TEST_DATABASE_URL)', () => {
         .send({ update_id: 104 });
       expect(resGood.status).toBe(200);
       expect(mockBot.handleUpdate).toHaveBeenCalledWith({ update_id: 104 });
+    });
+  });
+
+  describe('6b. Webhook: bot ilova yig\'ilgandan KEYIN ishga tushadi (prod tartibi)', () => {
+    it('webhook update\'ni keyin yaratilgan botga beradi va avval bot.init() chaqiradi', async () => {
+      const { startTelegramBot, stopTelegramBot } = await import(
+        '../src/modules/telegram/telegram.bot.js'
+      );
+      const webhookSecret = 'late-bot-secret-0123456789abcdef0123';
+      // server.ts dagi kabi: avval createApp (bot hali yo'q)...
+      const { app } = testApp({
+        env: { TELEGRAM_BOT_TOKEN: BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET: webhookSecret },
+      });
+      // ...keyin app.listen callback'ida startTelegramBot
+      const bot = startTelegramBot({ ...TEST_ENV, TELEGRAM_BOT_TOKEN: BOT_TOKEN } as Env);
+      expect(bot).not.toBeNull();
+      const init = vi.spyOn(bot!, 'init').mockResolvedValue(undefined);
+      const handle = vi.spyOn(bot!, 'handleUpdate').mockResolvedValue(undefined);
+      try {
+        const res = await request(app)
+          .post('/api/v1/telegram/webhook')
+          .set('x-telegram-bot-api-secret-token', webhookSecret)
+          .send({ update_id: 201 });
+        expect(res.status).toBe(200);
+        expect(init).toHaveBeenCalledTimes(1);
+        expect(handle).toHaveBeenCalledWith({ update_id: 201 });
+      } finally {
+        stopTelegramBot();
+      }
     });
   });
 

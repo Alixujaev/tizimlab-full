@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { CookieOptions, Request, Response } from 'express';
 import type { Bot } from 'grammy';
 import { UnauthorizedError } from '../../utils/errors.js';
+import { logger } from '../../utils/logger.js';
 import { sendOk } from '../../utils/http.js';
 import {
   REFRESH_COOKIE,
@@ -38,7 +39,11 @@ export function createTelegramController(deps: {
   botToken?: string;
   botUsername?: string;
   webhookSecret?: string;
-  bot?: Bot | null;
+  /**
+   * Bot har so'rovda olinadi: server.ts botni `app.listen` dan keyin yaratadi, ilova esa
+   * undan oldin yig'iladi — qiymat oldindan saqlansa webhook doim `null` ko'rardi.
+   */
+  getBot: () => Bot | null;
 }) {
   return {
     /** POST /telegram/link-token (auth talab qilinadi) */
@@ -104,8 +109,13 @@ export function createTelegramController(deps: {
         res.status(401).json({ error: { code: 'UNAUTHORIZED', message: "Webhook secret noto'g'ri" } });
         return;
       }
-      if (deps.bot) {
-        await deps.bot.handleUpdate(req.body);
+      const bot = deps.getBot();
+      if (bot) {
+        // Webhook rejimida bot.start() chaqirilmaydi — handleUpdate uchun botInfo kerak
+        if (!bot.isInited()) await bot.init();
+        await bot.handleUpdate(req.body);
+      } else {
+        logger.warn("Telegram webhook update keldi, lekin bot ishga tushmagan — e'tiborsiz qoldirildi");
       }
       res.status(200).send('OK');
     },
