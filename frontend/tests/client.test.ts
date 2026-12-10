@@ -100,6 +100,16 @@ describe('apiClient', () => {
     expect(onFailure).not.toHaveBeenCalled();
   });
 
+  it('/telegram/webapp-auth 401 i refresh qilmaydi va sessiyani tozalamaydi (ulanmagan akkaunt)', async () => {
+    api.onPost('/telegram/webapp-auth').reply(401, {});
+    await expect(apiClient.post('/telegram/webapp-auth', { initData: 'x' })).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(refresh.history.post).toHaveLength(0);
+    expect(onFailure).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().accessToken).toBe('old');
+  });
+
   it("qayta yuborilgan so'rov yana 401 bersa — ikkinchi refresh yo'q", async () => {
     api.onGet('/always401').reply(401, {});
     refresh.onPost('/auth/refresh').reply(200, { data: { accessToken: 'new' } });
