@@ -1,8 +1,9 @@
-import { Bot, InlineKeyboard } from 'grammy';
+import { Bot, type Context, InlineKeyboard, Keyboard } from 'grammy';
 import type { Env } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 import { cancelPendingInput, handleCallback, handleTextInput } from './telegram.callbacks.js';
 import {
+  botLangFromTelegram,
   getUserByChatId,
   linkTelegramAccount,
   setTelegramSender,
@@ -18,11 +19,15 @@ export function createTelegramBot(token: string, webAppUrl?: string): Bot {
     logger.error('Grammy bot xatosi:', { err: err.error });
   });
 
-  const getLang = (langCode?: string): 'uz' | 'ru' | 'en' => {
-    if (langCode?.startsWith('ru')) return 'ru';
-    if (langCode?.startsWith('en')) return 'en';
-    return 'uz';
-  };
+  const getLang = (langCode?: string): 'uz' | 'ru' => botLangFromTelegram(langCode);
+
+  // Pastki tezkor tugmalar: Holat va Yordam (bir bosishda uzib yubormaslik uchun "uzish" tugmasi yo'q)
+  const BUTTONS = {
+    status: { uz: '📊 Holat', ru: '📊 Статус' },
+    help: { uz: '❓ Yordam', ru: '❓ Помощь' },
+  } as const;
+  const mainKeyboard = (lang: 'uz' | 'ru') =>
+    new Keyboard().text(BUTTONS.status[lang]).text(BUTTONS.help[lang]).resized().persistent();
 
   // /start buyrug'i: biriktirish oqimi (/start <token>) yoki xush kelibsiz
   bot.command('start', async (ctx) => {
@@ -48,7 +53,7 @@ export function createTelegramBot(token: string, webAppUrl?: string): Bot {
         const keyboard =
           webAppUrl && webAppUrl.startsWith('https://')
             ? new InlineKeyboard().webApp(
-                lang === 'ru' ? 'Открыть LIMS' : lang === 'en' ? 'Open LIMS' : 'LIMS ni ochish',
+                lang === 'ru' ? 'Открыть LIMS' : 'LIMS ni ochish',
                 webAppUrl,
               )
             : undefined;
@@ -87,7 +92,8 @@ export function createTelegramBot(token: string, webAppUrl?: string): Bot {
         ru: `С возвращением, <b>${existing.fullName}</b>!\nВаш Telegram привязан к системе TizimLab.\n\nКоманды: /status, /unlink, /help`,
         en: `Welcome, <b>${existing.fullName}</b>!\nYour Telegram is linked to TizimLab.\n\nCommands: /status, /unlink, /help`,
       };
-      await ctx.reply(messages[lang], { parse_mode: 'HTML' });
+      // Eski 3 tugmali klaviatura shu bilan almashtiriladi
+      await ctx.reply(messages[lang], { parse_mode: 'HTML', reply_markup: mainKeyboard(lang) });
     } else {
       const messages = {
         uz: `Assalomu alaykum! TizimLab bildirishnoma botiga xush kelibsiz.\n\nHisobingizni ulash uchun TizimLab veb-saytidagi <b>Profilingiz</b>ga kiring va <b>"Telegram ulash"</b> tugmasini bosing.`,
@@ -98,8 +104,7 @@ export function createTelegramBot(token: string, webAppUrl?: string): Bot {
     }
   });
 
-  // /status buyrug'i
-  bot.command('status', async (ctx) => {
+  const replyStatus = async (ctx: Context) => {
     if (!ctx.from) return;
     const lang = getLang(ctx.from.language_code);
     const user = await getUserByChatId(ctx.from.id);
@@ -120,7 +125,8 @@ export function createTelegramBot(token: string, webAppUrl?: string): Bot {
       };
       await ctx.reply(messages[lang], { parse_mode: 'HTML' });
     }
-  });
+  };
+  bot.command('status', replyStatus);
 
   // /unlink buyrug'i
   bot.command('unlink', async (ctx) => {
@@ -164,25 +170,21 @@ export function createTelegramBot(token: string, webAppUrl?: string): Bot {
       await ctx.reply(messages[lang], { parse_mode: 'HTML', reply_markup: keyboard });
     } else {
       await ctx.reply(
-        lang === 'ru'
-          ? '⚠️ WebApp URL hali sozlanmagan.'
-          : lang === 'en'
-            ? '⚠️ WebApp URL is not configured yet.'
-            : "⚠️ WebApp manzili hali sozlanmagan.",
+        lang === 'ru' ? '⚠️ URL WebApp ещё не настроен.' : "⚠️ WebApp manzili hali sozlanmagan.",
       );
     }
   });
 
-  // /help buyrug'i
-  bot.command('help', async (ctx) => {
+  const replyHelp = async (ctx: Context) => {
     const lang = getLang(ctx.from?.language_code);
     const messages = {
       uz: `📋 <b>Buyruqlar ro'yxati:</b>\n\n/start - Botni ishga tushirish\n/app - TizimLab LIMS ilovasini ochish\n/status - Akkaunt holatini tekshirish\n/unlink - Akkauntni TizimLab profilidan uzish\n/cancel - Kutilayotgan amalni bekor qilish\n/help - Yordam ma'lumoti`,
       ru: `📋 <b>Список команд:</b>\n\n/start - Запуск бота\n/app - Открыть приложение TizimLab LIMS\n/status - Проверка статуса аккаунта\n/unlink - Отвязать аккаунт от TizimLab\n/cancel - Отменить ожидающее действие\n/help - Справка`,
       en: `📋 <b>Commands:</b>\n\n/start - Start bot\n/app - Open TizimLab LIMS app\n/status - Check account status\n/unlink - Unlink account from TizimLab\n/cancel - Cancel pending action\n/help - Help information`,
     };
-    await ctx.reply(messages[lang], { parse_mode: 'HTML', reply_markup: undefined });
-  });
+    await ctx.reply(messages[lang], { parse_mode: 'HTML', reply_markup: mainKeyboard(lang) });
+  };
+  bot.command('help', replyHelp);
 
   // /cancel — kutilayotgan kiritishni (rad etish sababi) bekor qilish (D-171)
   bot.command('cancel', async (ctx) => {
@@ -201,6 +203,20 @@ export function createTelegramBot(token: string, webAppUrl?: string): Bot {
         reply_markup: res.message.keyboard ? { inline_keyboard: res.message.keyboard } : undefined,
       });
     }
+  });
+
+  // Pastki tugmalar oddiy matn bo'lib keladi — buyruqqa yo'naltiriladi (message:text dan oldin)
+  bot.hears([BUTTONS.status.uz, BUTTONS.status.ru], replyStatus);
+  bot.hears([BUTTONS.help.uz, BUTTONS.help.ru], replyHelp);
+  // Oldingi versiyadagi tugma: bir bosishda uzmaymiz, buyruqni ko'rsatamiz
+  bot.hears(['🔗 Ulanishni uzish', '🔗 Отвязать'], async (ctx) => {
+    const lang = getLang(ctx.from?.language_code);
+    await ctx.reply(
+      lang === 'ru'
+        ? 'Чтобы отвязать Telegram, отправьте /unlink.'
+        : "Telegram'ni uzish uchun /unlink buyrug'ini yuboring.",
+      { reply_markup: mainKeyboard(lang) },
+    );
   });
 
   // Oddiy matn: faqat kutilayotgan kiritish bo'lsa (rad etish sababi); buyruqlar bu yerga kelmaydi

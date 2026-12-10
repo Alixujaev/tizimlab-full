@@ -18,6 +18,15 @@ import type {
 const sha256 = (val: string): string => createHash('sha256').update(val).digest('hex');
 
 const LINK_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 daqiqa
+/**
+ * Bot tili Telegram ilovasi tilidan: rus — `ru`, qolgani — `uz`.
+ * O'zbekistonda Telegram ko'pincha inglizcha interfeysda turadi, ilova esa o'zbekcha —
+ * `en` ga o'tkazilsa foydalanuvchi kutmagan til chiqardi.
+ */
+export function botLangFromTelegram(languageCode?: string | null): 'uz' | 'ru' {
+  return languageCode?.startsWith('ru') ? 'ru' : 'uz';
+}
+
 export const INIT_DATA_MAX_AGE_SECONDS = 86400; // 24 soat
 
 // Replay himoyasi uchun xotiradagi kesh: hash -> yaroqlilik muddati (ms)
@@ -242,11 +251,7 @@ export async function linkTelegramAccount(
       [tgUser.id, tokenRow.user_id],
     );
 
-    const lang = tgUser.language_code?.startsWith('ru')
-      ? 'ru'
-      : tgUser.language_code?.startsWith('en')
-        ? 'en'
-        : 'uz';
+    const lang = botLangFromTelegram(tgUser.language_code);
 
     const { rows: updatedUsers } = await client.query<{
       id: string;
