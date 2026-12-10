@@ -23,7 +23,7 @@ log "1/8 Tizim paketlari va xavfsizlik"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get upgrade -y
-apt-get install -y curl git ufw fail2ban unattended-upgrades ca-certificates gnupg build-essential
+apt-get install -y curl git ufw fail2ban unattended-upgrades ca-certificates gnupg build-essential python3-pip
 # Faqat SSH va veb portlari ochiq; PostgreSQL (5432) va backend (4000) tashqariga CHIQMAYDI
 ufw allow OpenSSH
 ufw allow 'Nginx Full' 2>/dev/null || { ufw allow 80/tcp; ufw allow 443/tcp; }
