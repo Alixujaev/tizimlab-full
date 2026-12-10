@@ -228,7 +228,7 @@ export function createApp({
       botToken: env.TELEGRAM_BOT_TOKEN,
       botUsername: env.TELEGRAM_BOT_USERNAME,
       webhookSecret: env.TELEGRAM_WEBHOOK_SECRET,
-      bot: bot ?? getTelegramBot(),
+      getBot: () => bot ?? getTelegramBot(),
       linkTokenLimit: telegramLimits?.linkToken,
       webAppAuthLimit: telegramLimits?.webAppAuth,
     }),

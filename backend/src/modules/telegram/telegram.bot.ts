@@ -266,6 +266,10 @@ export function startTelegramBot(env: Env): Bot | null {
   // Production va webhook sozlamasi bo'lsa polling boshlamaymiz
   if (env.NODE_ENV === 'production' && env.TELEGRAM_WEBHOOK_URL) {
     logger.info(`Telegram bot webhook rejimida: ${env.TELEGRAM_WEBHOOK_URL}`);
+    // botInfo'ni oldindan olamiz; muvaffaqiyatsiz bo'lsa webhook birinchi update'da qayta urinadi
+    bot.init().catch((err) => {
+      logger.warn('Telegram bot init (getMe) muvaffaqiyatsiz:', { err });
+    });
     return bot;
   }
 

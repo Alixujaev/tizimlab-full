@@ -17,7 +17,7 @@ export function createTelegramRouter(deps: {
   botToken?: string;
   botUsername?: string;
   webhookSecret?: string;
-  bot?: Bot | null;
+  getBot: () => Bot | null;
   linkTokenLimit?: TelegramLimitOptions;
   webAppAuthLimit?: TelegramLimitOptions;
 }): Router {
