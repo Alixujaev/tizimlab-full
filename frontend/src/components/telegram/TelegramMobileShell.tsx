@@ -15,7 +15,7 @@ import {
   telegramHaptic,
 } from '@/lib/telegram';
 import { setupTelegramThemeListener } from '@/lib/telegramTheme';
-import { ConfirmDialog, Drawer, Icon, Pressable, type IconName } from '@/ui';
+import { ConfirmDialog, cx, Drawer, Icon, Pressable, type IconName } from '@/ui';
 import type { Role } from '@/types';
 
 interface BottomTab {
@@ -109,7 +109,12 @@ export function getTabsForRole(role: Role): { tabs: BottomTab[]; moreItems: More
             ]
           : []),
         { key: 'substances', path: '/substances', icon: 'beaker', labelKey: 'nav.substances' },
-        { key: 'temperature', path: '/temperature', icon: 'thermometer', labelKey: 'nav.temperature' },
+        {
+          key: 'temperature',
+          path: '/temperature',
+          icon: 'thermometer',
+          labelKey: 'nav.temperature',
+        },
         { key: 'profile', path: '/profile', icon: 'user', labelKey: 'nav.profile' },
       ],
     };
@@ -157,7 +162,12 @@ export function getTabsForRole(role: Role): { tabs: BottomTab[]; moreItems: More
         { key: 'nd', path: '/nd', icon: 'file-text', labelKey: 'nav.nd' },
         { key: 'protocols', path: '/protocols', icon: 'clipboard', labelKey: 'nav.protocols' },
         { key: 'oos', path: '/oos', icon: 'alert-triangle', labelKey: 'nav.oos' },
-        { key: 'temperature', path: '/temperature', icon: 'thermometer', labelKey: 'nav.temperature' },
+        {
+          key: 'temperature',
+          path: '/temperature',
+          icon: 'thermometer',
+          labelKey: 'nav.temperature',
+        },
         { key: 'stability', path: '/stability', icon: 'clock', labelKey: 'nav.stability' },
         { key: 'profile', path: '/profile', icon: 'user', labelKey: 'nav.profile' },
       ],
@@ -200,15 +210,39 @@ export function getTabsForRole(role: Role): { tabs: BottomTab[]; moreItems: More
       { key: 'registry', path: '/registry', icon: 'clipboard', labelKey: 'nav.registry' },
       { key: 'substances', path: '/substances', icon: 'beaker', labelKey: 'nav.substances' },
       { key: 'reagents', path: '/reagents', icon: 'package', labelKey: 'nav.reagents' },
-        { key: 'equipment', path: '/equipment', icon: 'monitor', labelKey: 'nav.equipment' },
-        { key: 'nd', path: '/nd', icon: 'file-text', labelKey: 'nav.nd' },
+      { key: 'equipment', path: '/equipment', icon: 'monitor', labelKey: 'nav.equipment' },
+      { key: 'nd', path: '/nd', icon: 'file-text', labelKey: 'nav.nd' },
       { key: 'protocols', path: '/protocols', icon: 'clipboard', labelKey: 'nav.protocols' },
       { key: 'oos', path: '/oos', icon: 'alert-triangle', labelKey: 'nav.oos' },
-      { key: 'temperature', path: '/temperature', icon: 'thermometer', labelKey: 'nav.temperature' },
+      {
+        key: 'temperature',
+        path: '/temperature',
+        icon: 'thermometer',
+        labelKey: 'nav.temperature',
+      },
       { key: 'stability', path: '/stability', icon: 'clock', labelKey: 'nav.stability' },
       { key: 'profile', path: '/profile', icon: 'user', labelKey: 'nav.profile' },
     ],
   };
+}
+
+const tabClass =
+  'flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-center transition-colors motion-fast focus-ring';
+const tabLabelClass = 'block w-full truncate text-2xs leading-tight';
+
+/** Tab ikoni: faol holatda yumshoq "pill" fon (Material 3 / iOS uslubi). */
+function TabIcon({ icon, active }: { icon: IconName; active: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        'flex h-7 w-12 items-center justify-center rounded-full transition-colors motion-fast',
+        active && 'bg-primary-subtle',
+      )}
+    >
+      <Icon name={icon} size="md" className="shrink-0" />
+    </span>
+  );
 }
 
 /**
@@ -265,7 +299,10 @@ export function TelegramMobileShell() {
   useEffect(() => {
     const handleFocus = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
         setTimeout(() => {
           target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 200);
@@ -291,16 +328,20 @@ export function TelegramMobileShell() {
 
   const { tabs, moreItems } = getTabsForRole(user.role);
   const hasMore = moreItems.length > 0;
+  // "Yana" ichidagi sahifada turganda pastki panelda ham joy ko'rinib tursin
+  const moreActive = hasMore && moreItems.some((item) => location.pathname.startsWith(item.path));
 
   return (
     <div className="flex min-h-[var(--tl-tg-viewport-height,100dvh)] flex-col bg-canvas text-fg">
-      {/* Ixcham yuqori sarlavha (Safe-area top hisobga olingan, logo flex-nowrap shrink-0) */}
-      <header className="sticky top-0 z-sticky flex h-12 items-center justify-between border-b border-line bg-surface/90 px-3 backdrop-blur-md pt-[env(safe-area-inset-top,0px)] gap-2">
-        <BrandMark />
-        <div className="flex items-center gap-1 shrink-0">
-          <ThemeToggle />
-          <LanguageSwitcher />
-          <NotificationBell />
+      {/* Ixcham yuqori sarlavha: safe-area padding tashqarida, 48px qator ichkarida (notch'da siqilmaydi) */}
+      <header className="sticky top-0 z-sticky border-b border-line bg-surface/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md">
+        <div className="flex h-12 items-center justify-between gap-2 px-3">
+          <BrandMark />
+          <div className="flex shrink-0 items-center gap-0.5">
+            <ThemeToggle />
+            <LanguageSwitcher />
+            <NotificationBell />
+          </div>
         </div>
       </header>
 
@@ -308,60 +349,61 @@ export function TelegramMobileShell() {
       <main
         id="main"
         tabIndex={-1}
-        className="flex-1 overflow-y-auto outline-none px-3 pt-3 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"
+        className="flex-1 outline-none px-3 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"
       >
         <ErrorBoundary resetKey={location.pathname}>
-          <div key={location.pathname} className="animate-fade-in">
+          {/* Bo'limlar orasida bir xil vertikal ritm (desktop PageContainer bilan bir xil vazifa) */}
+          <div key={location.pathname} className="flex flex-col gap-5 animate-fade-in">
             <Outlet />
           </div>
         </ErrorBoundary>
       </main>
 
-      {/* Pastki navigatsiya paneli (Safe-area bottom hisobga olingan, kamida 44px teginish maydoni) */}
+      {/* Pastki navigatsiya paneli: faol tab — ikon orqasida "pill", yorliq bir qatorda (so'z bo'linmaydi) */}
       <nav
         aria-label={t('nav.label')}
-        className="fixed inset-x-0 bottom-0 z-sticky flex items-stretch border-t border-line bg-surface shadow-lg pb-[env(safe-area-inset-bottom,0px)]"
+        className="fixed inset-x-0 bottom-0 z-sticky border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md"
       >
-        {tabs.map((tab) => {
-          const isActive =
-            tab.path === '/'
-              ? location.pathname === '/'
-              : location.pathname.startsWith(tab.path);
+        <div className="mx-auto flex max-w-lg items-stretch px-1">
+          {tabs.map((tab) => {
+            const isActive =
+              tab.path === '/' ? location.pathname === '/' : location.pathname.startsWith(tab.path);
 
-          return (
-            <NavLink
-              key={tab.key}
-              to={tab.path}
-              aria-label={t(tab.labelKey)}
-              onClick={() => telegramHaptic('selection')}
-              className={`flex flex-1 flex-col items-center justify-center py-1.5 px-0.5 text-center min-h-12 min-w-11 transition-colors ${
-                isActive ? 'text-primary font-semibold' : 'text-fg-muted hover:text-fg'
-              }`}
+            return (
+              <NavLink
+                key={tab.key}
+                to={tab.path}
+                aria-label={t(tab.labelKey)}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => telegramHaptic('selection')}
+                className={cx(tabClass, isActive ? 'text-primary' : 'text-fg-muted')}
+              >
+                <TabIcon icon={tab.icon} active={isActive} />
+                <span className={cx(tabLabelClass, isActive && 'font-semibold')}>
+                  {t(tab.shortKey || tab.labelKey)}
+                </span>
+              </NavLink>
+            );
+          })}
+
+          {hasMore && (
+            <Pressable
+              variant="raw"
+              aria-label={t('nav.more', 'Yana')}
+              aria-haspopup="dialog"
+              onClick={() => {
+                telegramHaptic('selection');
+                setMoreOpen(true);
+              }}
+              className={cx(tabClass, moreActive ? 'text-primary' : 'text-fg-muted')}
             >
-              <Icon name={tab.icon} size="md" className="shrink-0 mb-0.5" />
-              <span className="text-2xs leading-tight text-center line-clamp-2 max-w-18 break-words">
-                {t(tab.shortKey || tab.labelKey)}
+              <TabIcon icon="more-horizontal" active={moreActive} />
+              <span className={cx(tabLabelClass, moreActive && 'font-semibold')}>
+                {t('nav.moreShort', t('nav.more', 'Yana'))}
               </span>
-            </NavLink>
-          );
-        })}
-
-        {hasMore && (
-          <Pressable
-            variant="raw"
-            aria-label={t('nav.more', 'Yana')}
-            onClick={() => {
-              telegramHaptic('selection');
-              setMoreOpen(true);
-            }}
-            className="flex flex-1 flex-col items-center justify-center py-1.5 px-0.5 text-center min-h-12 min-w-11 text-fg-muted hover:text-fg transition-colors"
-          >
-            <Icon name="more-horizontal" size="md" className="shrink-0 mb-0.5" />
-            <span className="text-2xs leading-tight text-center line-clamp-2 max-w-18 break-words">
-              {t('nav.moreShort', t('nav.more', 'Yana'))}
-            </span>
-          </Pressable>
-        )}
+            </Pressable>
+          )}
+        </div>
       </nav>
 
       {/* "Yana" (More) pastdan chiqadigan Sheet Drawer */}
@@ -372,36 +414,40 @@ export function TelegramMobileShell() {
           title={t('nav.more', 'Yana')}
           side="bottom"
         >
-          <div className="flex flex-col gap-1 p-3">
-            {moreItems.map((item) => (
-              <NavLink
-                key={item.key}
-                to={item.path}
-                onClick={() => {
-                  telegramHaptic('selection');
-                  setMoreOpen(false);
-                }}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium min-h-11 transition-colors ${
-                    isActive
-                      ? 'bg-primary-subtle text-primary font-semibold'
-                      : 'text-fg hover:bg-surface-muted'
-                  }`
-                }
-              >
-                <Icon name={item.icon} size="md" className="shrink-0" />
-                <span>{t(item.labelKey)}</span>
-              </NavLink>
-            ))}
+          {/* Ilova uslubidagi plitkalar: 3 ustun, katta teginish maydoni, ro'yxatdan ixchamroq */}
+          <div className="flex flex-col gap-3 p-3">
+            <div className="grid grid-cols-3 gap-2">
+              {moreItems.map((item) => (
+                <NavLink
+                  key={item.key}
+                  to={item.path}
+                  onClick={() => {
+                    telegramHaptic('selection');
+                    setMoreOpen(false);
+                  }}
+                  className={({ isActive }) =>
+                    cx(
+                      'flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-3 text-center text-xs font-medium leading-tight transition-colors motion-fast focus-ring',
+                      isActive
+                        ? 'border-primary-line bg-primary-subtle text-primary'
+                        : 'border-line bg-surface-muted text-fg active:bg-surface-sunken',
+                    )
+                  }
+                >
+                  <Icon name={item.icon} size="md" className="shrink-0" />
+                  <span className="line-clamp-2 break-normal">{t(item.labelKey)}</span>
+                </NavLink>
+              ))}
+            </div>
 
-            <div className="pt-2 mt-2 border-t border-line">
+            <div className="border-t border-line pt-3">
               <Pressable
                 variant="raw"
                 onClick={() => {
                   telegramHaptic('selection');
                   setLogoutConfirmOpen(true);
                 }}
-                className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium min-h-11 w-full text-danger hover:bg-danger-subtle transition-colors text-left"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-danger transition-colors hover:bg-danger-subtle"
               >
                 <Icon name="log-out" size="md" className="shrink-0" />
                 <span>{t('auth.logout', 'Chiqish')}</span>

@@ -25,7 +25,7 @@ export function NotificationBell() {
   return (
     <Dropdown
       label={t('topbar.notifications')}
-      className="w-80 max-w-viewport overflow-hidden"
+      className="w-[calc(100vw-1rem)] max-w-viewport overflow-hidden sm:w-80"
       trigger={(props) => (
         <span className="relative inline-flex">
           <IconButton
@@ -84,10 +84,17 @@ function BellPanel({ unread, markAllPending, onMarkAll, onItem }: BellPanelProps
   const items = list.data?.data ?? [];
   return (
     <>
-      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+      {/* Tor ekranda uzun "hammasini o'qildi" tugmasi panelni ekrandan chiqarib yubormasin */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-line px-4 py-3">
         <span className="text-sm font-semibold text-fg">{t('topbar.notifications')}</span>
         {unread > 0 && (
-          <Button variant="ghost" size="sm" onClick={onMarkAll} loading={markAllPending}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onMarkAll}
+            loading={markAllPending}
+            className="-mx-2.5 max-w-full"
+          >
             {t('notifications.markAllRead')}
           </Button>
         )}
@@ -114,7 +121,7 @@ function BellPanel({ unread, markAllPending, onMarkAll, onItem }: BellPanelProps
                 />
                 <span className="min-w-0 flex-1">
                   {!n.isRead && <span className="sr-only">{t('notifications.unread')}: </span>}
-                  <span className="block text-sm font-medium text-fg">
+                  <span className="block text-sm font-medium break-words text-fg">
                     {notificationTitle(t, n)}
                   </span>
                   <span className="block truncate text-xs text-fg-muted">{n.message}</span>

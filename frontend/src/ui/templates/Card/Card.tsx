@@ -33,8 +33,9 @@ export function Card({
       )}
     >
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-          <div className="min-w-0">
+        // Tor ekranda amallar sarlavhani kesmaydi — keyingi qatorga o'tadi
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="min-w-0 flex-1 basis-40">
             {title && (
               <h2 id={titleId} className="text-base font-semibold text-fg">
                 {title}
@@ -42,11 +43,13 @@ export function Card({
             )}
             {description && <p className="mt-0.5 text-sm text-fg-muted">{description}</p>}
           </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={flush ? undefined : 'px-5 py-4'}>{children}</div>
-      {footer && <div className="border-t border-line bg-surface-muted px-5 py-3">{footer}</div>}
+      <div className={flush ? undefined : 'px-4 py-4 sm:px-5'}>{children}</div>
+      {footer && (
+        <div className="border-t border-line bg-surface-muted px-4 py-3 sm:px-5">{footer}</div>
+      )}
     </section>
   );
 }

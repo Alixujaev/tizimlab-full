@@ -53,7 +53,7 @@ export function Modal({
 
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-modal flex items-end justify-center p-2 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-modal flex items-end justify-center sm:items-center sm:p-4">
       <div
         aria-hidden="true"
         className="absolute inset-0 animate-fade-in bg-overlay"
@@ -67,11 +67,16 @@ export function Modal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cx(
-          'relative flex max-h-full w-full animate-scale-in flex-col rounded-2xl border border-line bg-surface text-fg shadow-xl outline-none',
+          // Mobil: pastdan chiqadigan to'liq kenglikdagi sheet (bosh barmoq zonasida amallar); sm+: markazdagi dialog
+          'relative flex max-h-[92dvh] w-full animate-slide-up flex-col rounded-t-2xl border border-b-0 border-line bg-surface text-fg shadow-xl outline-none sm:max-h-full sm:animate-scale-in sm:rounded-2xl sm:border-b',
           sizes[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong sm:hidden"
+        />
+        <div className="flex items-start justify-between gap-4 border-b border-line px-4 pt-3 pb-3.5 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-semibold text-fg">
               {title}
@@ -90,9 +95,12 @@ export function Modal({
             className="-mr-1"
           />
         </div>
-        {children !== undefined && <div className="overflow-y-auto px-5 py-4">{children}</div>}
+        {children !== undefined && (
+          <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">{children}</div>
+        )}
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-5 py-3">
+          // Mobil: tugmalar teng kenglikda (katta teginish maydoni) + pastki safe-area
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-muted px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] max-sm:[&>*]:flex-1 sm:px-5 sm:pb-3">
             {footer}
           </div>
         )}

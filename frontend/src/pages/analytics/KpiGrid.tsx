@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { METRIC_BETTER } from '@/config/analytics';
 import type { KpiDto } from '@/types';
-import { Badge, MetricInfo, Skeleton, Sparkline, TrendDelta } from '@/ui';
+import { Badge, cx, MetricInfo, Skeleton, Sparkline, TrendDelta } from '@/ui';
 import { useAnalyticsFormat } from './format';
 
 interface KpiGridProps {
@@ -29,23 +29,29 @@ export function KpiGrid({ kpis, loading = false, sparklines = {} }: KpiGridProps
     );
   }
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {(kpis ?? []).map((k) => {
         const label = t(`analytics.metrics.${k.key}.label`);
         const spark = sparklines[k.key];
         return (
           <li
             key={k.key}
-            className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-surface p-5 shadow-sm"
+            className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="text-sm font-medium text-fg-muted">{label}</span>
+              <span className="min-w-0 text-sm leading-snug font-medium break-words text-fg-muted">
+                {label}
+              </span>
               <MetricInfo label={t('analytics.formulaFor', { name: label })}>
                 {t(`analytics.metrics.${k.key}.formula`)}
               </MetricInfo>
             </div>
             <span
-              className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-fg"
+              className={cx(
+                'mt-auto pt-1 font-semibold tracking-tight tabular-nums',
+                // "Ma'lumot yo'q" — katta raqam o'rnida ixcham, xira matn (mobil kartani shishirmaydi)
+                k.value === null ? 'text-base text-fg-subtle' : 'text-2xl text-fg sm:text-3xl',
+              )}
               data-testid={`kpi-${k.key}`}
             >
               {fmt.value(k.value, k.unit)}

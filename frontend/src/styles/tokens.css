@@ -84,6 +84,9 @@
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     'Noto Sans', sans-serif;
   --tl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  /* Mobil pastki navigatsiya yorliqlari kabi juda ixcham matn */
+  --tl-text-2xs: 0.6875rem;
+  --tl-leading-2xs: 0.875rem;
   --tl-text-xs: 0.75rem;
   --tl-leading-xs: 1rem;
   --tl-text-sm: 0.875rem;

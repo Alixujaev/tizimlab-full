@@ -59,7 +59,12 @@ export function AiPanel({
                 </p>
               )}
             </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+            {actions && (
+              // Tor ekranda amal tugmasi matnni siqmaydi — o'z qatoriga to'liq kenglikda tushadi
+              <div className="flex w-full flex-wrap items-center gap-2 max-sm:[&>*]:flex-1 sm:w-auto">
+                {actions}
+              </div>
+            )}
           </div>
         )}
         {children}

@@ -133,4 +133,40 @@ describe('DataTable (mobil)', () => {
     expect(within(cards[0]!).getByRole('term')).toHaveTextContent('Miqdor');
     expect(within(cards[0]!).getByRole('definition')).toHaveTextContent('30');
   });
+
+  it("amallar ustuni yorliqsiz pastki panelga chiqadi va qator bosilishini qo'zg'atmaydi", async () => {
+    const onRowClick = vi.fn();
+    const onEdit = vi.fn();
+    const cols: DataTableColumn<Row>[] = [
+      ...COLUMNS,
+      {
+        key: 'actions',
+        header: 'Amallar',
+        render: () => (
+          <button type="button" onClick={onEdit}>
+            Tahrirlash
+          </button>
+        ),
+      },
+    ];
+    render(
+      <DataTable
+        columns={cols}
+        rows={ROWS.slice(0, 1)}
+        rowKey={(r) => r.id}
+        caption="Moddalar"
+        onRowClick={onRowClick}
+      />,
+    );
+    const card = screen.getByRole('listitem');
+    // "Amallar" yorlig'i kartada ko'rinmaydi — faqat ma'lumot qatorlari term sifatida
+    expect(
+      within(card)
+        .getAllByRole('term')
+        .map((el) => el.textContent),
+    ).toEqual(['Miqdor']);
+    await userEvent.click(within(card).getByRole('button', { name: 'Tahrirlash' }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
 });

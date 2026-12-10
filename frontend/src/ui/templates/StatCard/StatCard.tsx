@@ -42,19 +42,25 @@ export function StatCard({
         <span
           aria-hidden="true"
           className={cx(
-            'absolute right-4 top-4 flex size-9 items-center justify-center rounded-lg',
+            'absolute right-3 top-3 flex size-8 items-center justify-center rounded-lg sm:right-4 sm:top-4 sm:size-9',
             iconTones[tone],
           )}
         >
           <Icon name={icon} size="sm" />
         </span>
       )}
-      <span className={cx('block text-sm font-medium text-fg-muted truncate', icon && 'pr-12')}>
+      {/* Mobil 2-ustunli to'rda yorliq kesilmasin — 2 qatorgacha o'raladi */}
+      <span
+        className={cx(
+          'line-clamp-2 text-sm leading-snug font-medium break-words text-fg-muted',
+          icon && 'pr-7 sm:pr-12',
+        )}
+      >
         {label}
       </span>
       <span
         className={cx(
-          'mt-2 block text-3xl font-semibold tabular-nums tracking-tight truncate',
+          'mt-2 block truncate text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl',
           highlight ? 'text-warning-fg' : 'text-fg',
         )}
       >
@@ -64,7 +70,7 @@ export function StatCard({
     </>
   );
   const base = cx(
-    'relative block rounded-xl border bg-surface p-5 shadow-sm min-w-0 overflow-hidden',
+    'relative block min-w-0 overflow-hidden rounded-xl border bg-surface p-4 shadow-sm sm:p-5',
     highlight ? 'border-warning-line' : 'border-line',
     className,
   );

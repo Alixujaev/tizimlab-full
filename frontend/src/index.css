@@ -9,6 +9,8 @@
   --font-mono: var(--tl-font-mono);
   --spacing: var(--tl-space-unit);
 
+  --text-2xs: var(--tl-text-2xs);
+  --text-2xs--line-height: var(--tl-leading-2xs);
   --text-xs: var(--tl-text-xs);
   --text-xs--line-height: var(--tl-leading-xs);
   --text-sm: var(--tl-text-sm);
