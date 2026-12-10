@@ -19,6 +19,11 @@ export interface DataTableColumn<T> {
   primary?: boolean;
   /** Mobil kartada ko'rsatilmaydi (masalan, ikkinchi darajali ustunlar). */
   hideOnMobile?: boolean;
+  /**
+   * Amallar ustuni: mobil kartada "yorliq — qiymat" qatori emas, kartaning pastki amallar paneli
+   * bo'lib chiqadi. Berilmasa `key === 'actions'` bo'yicha aniqlanadi.
+   */
+  actions?: boolean;
 }
 
 export type SortDirection = 'asc' | 'desc';
@@ -137,8 +142,11 @@ export function DataTable<T>({
   const emptyNode = empty ?? <EmptyState title={emptyText ?? t('common.noData')} size="sm" />;
 
   if (!desktop) {
+    const isActions = (c: DataTableColumn<T>) => c.actions ?? c.key === 'actions';
     const primary = columns.find((c) => c.primary) ?? columns[0];
-    const rest = columns.filter((c) => c !== primary && !c.hideOnMobile);
+    const visible = columns.filter((c) => c !== primary && !c.hideOnMobile);
+    const rest = visible.filter((c) => !isActions(c));
+    const actionCols = visible.filter(isActions);
     return (
       <div className={cx('flex flex-col gap-3', className)} aria-busy={loading || undefined}>
         {loading && loadingStatus}
@@ -161,15 +169,37 @@ export function DataTable<T>({
                   onRowClick && 'cursor-pointer focus-ring hover:border-line-strong',
                 )}
               >
-                {primary && <div className="mb-2 font-medium text-fg">{primary.render(row)}</div>}
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                  {rest.map((c) => (
-                    <div key={c.key} className="contents">
-                      <dt className="text-fg-muted">{c.header}</dt>
-                      <dd className="min-w-0 text-right text-fg">{c.render(row)}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {primary && (
+                  <div className="mb-2.5 min-w-0 font-medium break-words text-fg">
+                    {primary.render(row)}
+                  </div>
+                )}
+                {rest.length > 0 && (
+                  <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 text-sm">
+                    {rest.map((c) => (
+                      <div key={c.key} className="contents">
+                        <dt className="text-fg-muted">{c.header}</dt>
+                        <dd className="flex min-w-0 justify-end text-right break-words text-fg">
+                          {c.render(row)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {actionCols.length > 0 && (
+                  // Amallar — alohida pastki panel (yorliqsiz), teginishga qulay
+                  <div
+                    className="-mx-4 -mb-4 mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-line px-3 py-2"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    {actionCols.map((c) => (
+                      <div key={c.key} className="flex flex-wrap items-center justify-end gap-2">
+                        {c.render(row)}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -31,7 +31,7 @@ export function TopBar({ user }: { user: User }) {
       <span className="md:hidden">
         <BrandMark />
       </span>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-1">
         <LanguageSwitcher />
         <ThemeToggle />
         {user.companyId && <NotificationBell />}
@@ -46,11 +46,13 @@ export function TopBar({ user }: { user: User }) {
             {user.fullName}
           </span>
         </Link>
+        {/* Mobil'da chiqish menyu (Drawer) ichida — 360px'da yuqori panel toshib ketmasin */}
         <IconButton
           icon="log-out"
           label={t('topbar.logout')}
           loading={logoutMutation.isPending}
           onClick={onLogout}
+          className="max-sm:hidden"
         />
       </div>
     </header>

@@ -12,7 +12,7 @@ export function LabHeadDashboard({ data }: { data: Extract<DashboardDto, { view:
     <>
       <section aria-labelledby={headingId} className="flex flex-col gap-3">
         <SectionHeader id={headingId} title={t('dashboard.needsAttention')} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatCard
             label={t('dashboard.pendingAssignment')}
             value={data.pendingAssignment}

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import { FilterBar } from './FilterBar';
 
@@ -54,5 +54,38 @@ describe('FilterBar (forma rejimi)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tozalash' }));
     expect(onSubmit).toHaveBeenCalledTimes(2);
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('FilterBar (forma rejimi, mobil)', () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it("standart yig'iq; 'Filtrlar' tugmasi ochadi, qo'llangach yana yig'iladi", async () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(
+      <FilterBar onSubmit={onSubmit} submitLabel="Qo'llash">
+        <input aria-label="lot" />
+      </FilterBar>,
+    );
+    const toggle = screen.getByRole('button', { name: 'Filtrlar' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByLabelText('lot')).not.toBeVisible();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.type(screen.getByLabelText('lot'), 'L1');
+    await userEvent.click(screen.getByRole('button', { name: "Qo'llash" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 });

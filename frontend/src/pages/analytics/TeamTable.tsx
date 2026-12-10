@@ -91,7 +91,18 @@ export function TeamTable({ period, limit = LIMIT, footer }: TeamTableProps) {
       ),
       align: 'right',
       sortValue: (r) => r.metrics[k] ?? null,
-      render: (r) => fmt.metric(k, r.metrics[k] ?? null),
+      // Bo'sh qiymat — ixcham "—" (ko'rinadigan), ekran o'quvchiga to'liq matn; mobil kartada qator o'ralmaydi
+      render: (r) =>
+        r.metrics[k] == null ? (
+          <span title={t('analytics.noData')}>
+            <span aria-hidden="true" className="text-fg-subtle">
+              —
+            </span>
+            <span className="sr-only">{t('analytics.noData')}</span>
+          </span>
+        ) : (
+          fmt.metric(k, r.metrics[k] ?? null)
+        ),
     })),
   ];
 

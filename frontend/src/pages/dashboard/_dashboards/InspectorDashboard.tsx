@@ -30,7 +30,7 @@ export function InspectorDashboard({
       </Panel>
 
       {(data.samplesByStatus.pending_assignment ?? 0) > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <StatCard
             label={t('dashboard.pendingAssignment', 'Kutayotgan namunalar')}
             value={data.samplesByStatus.pending_assignment}

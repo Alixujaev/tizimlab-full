@@ -19,9 +19,11 @@ export function usePopoverPosition(
     const update = () => {
       const anchor = anchorRef.current?.getBoundingClientRect();
       if (!anchor) return;
-      const pop = popoverRef.current?.getBoundingClientRect();
-      const popHeight = pop?.height ?? 0;
-      const popWidth = pop?.width ?? anchor.width;
+      // offsetWidth/Height — transform'siz layout o'lchami: ochilish animatsiyasi (scale) paytida
+      // getBoundingClientRect kichikroq qaytaradi va panel tor ekranda chetdan chiqib qolardi
+      const pop = popoverRef.current;
+      const popHeight = pop?.offsetHeight ?? 0;
+      const popWidth = pop?.offsetWidth ?? anchor.width;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const below = vh - anchor.bottom;

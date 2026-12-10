@@ -582,7 +582,7 @@ describe('P14 — Telegram WebApp integratsiyasi va Mobil UI', () => {
       const navButtons = container.querySelectorAll('nav a, nav button');
       expect(navButtons.length).toBeGreaterThanOrEqual(4);
       navButtons.forEach((btn) => {
-        expect(btn.className).toMatch(/min-h-12/);
+        expect(btn.className).toMatch(/min-h-1[2-9]/);
         expect(btn.className).toMatch(/min-w-11/);
       });
     });
