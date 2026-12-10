@@ -820,4 +820,74 @@ describeDb('P11 — Telegram integratsiyasi va bot (TEST_DATABASE_URL)', () => {
       );
     });
   });
+  describe('8. Pastki tugmalar va bot tili', () => {
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    async function botWithSpy() {
+      const { createTelegramBot } = await import('../src/modules/telegram/telegram.bot.js');
+      const bot = createTelegramBot(BOT_TOKEN, 'https://lab.tizimlab.uz');
+      (bot as any).botInfo = {
+        id: 999999,
+        is_bot: true,
+        first_name: 'TizimLabBot',
+        username: 'TizimLab_bot',
+        can_join_groups: false,
+        can_read_all_group_messages: false,
+        supports_inline_queries: false,
+        can_connect_to_business: false,
+        has_main_web_app: false,
+      };
+      const sent = vi.fn();
+      bot.api.config.use((prev, method, payload) => {
+        if (method === 'sendMessage') {
+          sent((payload as any).text, payload);
+          return Promise.resolve({ ok: true, result: { message_id: 1 } as any });
+        }
+        return prev(method, payload);
+      });
+      const text = (t: string, languageCode = 'en') =>
+        bot.handleUpdate({
+          update_id: Math.floor(Math.random() * 1e6),
+          message: {
+            message_id: 1,
+            date: Math.floor(Date.now() / 1000),
+            chat: { id: 777001, type: 'private', first_name: 'T' },
+            from: { id: 777001, is_bot: false, first_name: 'T', language_code: languageCode },
+            text: t,
+            ...(t.startsWith('/')
+              ? { entities: [{ type: 'bot_command', offset: 0, length: t.length }] }
+              : {}),
+          },
+        } as any);
+      return { sent, text };
+    }
+
+    it('"📊 Holat" va "❓ Yordam" tugmalari /status va /help kabi javob beradi', async () => {
+      const { sent, text } = await botWithSpy();
+      await text('📊 Holat');
+      expect(sent).toHaveBeenLastCalledWith(expect.stringContaining('Akkaunt'), expect.anything());
+      await text('❓ Yordam');
+      expect(sent).toHaveBeenLastCalledWith(
+        expect.stringContaining("Buyruqlar ro'yxati"),
+        expect.objectContaining({
+          reply_markup: expect.objectContaining({
+            keyboard: [[{ text: '📊 Holat' }, { text: '❓ Yordam' }]],
+          }),
+        }),
+      );
+    });
+
+    it("eski \"Ulanishni uzish\" tugmasi bir bosishda uzmaydi, /unlink ni ko'rsatadi", async () => {
+      const { sent, text } = await botWithSpy();
+      await text('🔗 Ulanishni uzish');
+      expect(sent).toHaveBeenLastCalledWith(expect.stringContaining('/unlink'), expect.anything());
+    });
+
+    it("inglizcha Telegram'da javob o'zbekcha, ruscha Telegram'da ruscha", async () => {
+      const { sent, text } = await botWithSpy();
+      await text('/help', 'en');
+      expect(sent).toHaveBeenLastCalledWith(expect.stringContaining("Buyruqlar ro'yxati"), expect.anything());
+      await text('/help', 'ru');
+      expect(sent).toHaveBeenLastCalledWith(expect.stringContaining('Список команд'), expect.anything());
+    });
+  });
 });
